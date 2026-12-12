@@ -320,7 +320,7 @@ También puede abrir las solicitudes **Solicitud A** y **Solicitud B** del escen
 Resultado actual:
 
 ```text
-Tests run: 23, Failures: 0, Errors: 0, Skipped: 0
+Tests run: 32, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
 ```
 
@@ -329,6 +329,7 @@ Detalle:
 | Prueba | Cobertura |
 | :--- | :--- |
 | `AcceptanceScenariosTest` | Escenarios 1–12 y 14, login/perfil, permisos de catálogos y reglas adicionales (21 pruebas) |
+| `LiteralComplianceAuditTest` | Unicidad de RN-11, DELETE sin cuerpo, RN-12, 403/404, formato de error y valores límite permitidos (9 pruebas) |
 | `BookingConcurrencyTest` | Escenario 13: dos solicitudes simultáneas (1 prueba) |
 | `CoWorkHubApplicationTests` | Carga del contexto Spring Boot (1 prueba) |
 
@@ -348,7 +349,7 @@ Las pruebas usan H2 en modo MySQL y un perfil `test`, por lo que no requieren My
 | RN-08 | Cancelación ≥24 h sin cargo; entre 24 h y 2 h cobra 50% de la sala; <2 h o reserva iniciada devuelve `409`. |
 | RN-09 | Transiciones `PENDING → CONFIRMED → COMPLETED` y `PENDING/CONFIRMED → CANCELLED`. |
 | RN-10 | Servicios modificables solo en estado `PENDING`. |
-| RN-11 | Restricciones únicas de documento, email, usuario y nombres de catálogos. |
+| RN-11 | Unicidad de documento, email y usuario del miembro; nombre de sala dentro de su sede; y nombres de equipamiento, servicio y plan. El nombre de la sede no es único. |
 | RN-12 | No se elimina nada en uso; se devuelve `409`. |
 | RN-13 | Roles y propiedad del recurso aplicados con `@PreAuthorize`. |
 
@@ -384,7 +385,7 @@ Verificado contra MySQL 8 con la aplicación en ejecución:
 | Eliminar sala en uso | `409 Conflict`, código `RN-12` |
 | Sede sin nombre | `400 Bad Request`, código `VALIDACION` |
 | Filtro `?estado=SUSPENDED` | `200 OK`, solo miembros suspendidos |
-| `./mvnw test` | 23 pruebas, 0 fallos |
+| `./mvnw test` | 32 pruebas, 0 fallos |
 | Newman (colección completa) | 26 peticiones, 53 aserciones, 0 fallos |
 
 Ejemplo de verificación rápida:

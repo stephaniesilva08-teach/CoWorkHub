@@ -7,7 +7,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalTime;
 
 public record LocationRequest(
-        @Schema(description = "Nombre unico de la sede", example = "Sede Centro")
+        @Schema(description = "Nombre de la sede", example = "Sede Centro")
         @NotBlank(message = "El nombre de la sede es obligatorio")
         @Size(max = 120, message = "El nombre no puede superar 120 caracteres")
         String name,

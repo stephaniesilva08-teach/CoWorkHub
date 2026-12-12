@@ -28,8 +28,7 @@ public record BookingCreateRequest(
         @Min(value = 1, message = "Debe haber al menos 1 asistente")
         Integer attendees,
 
-        @Valid
         @Schema(description = "Servicios adicionales opcionales")
-        List<BookingServiceItemRequest> services
+        List<@NotNull(message = "Cada servicio de la reserva debe ser valido") @Valid BookingServiceItemRequest> services
 ) {
 }

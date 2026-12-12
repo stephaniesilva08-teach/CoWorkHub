@@ -44,9 +44,6 @@ public class LocationServiceImpl implements LocationService {
     @Transactional
     public LocationResponse create(LocationRequest request) {
         validateSchedule(request);
-        if (locationRepository.existsByNameIgnoreCase(request.name().trim())) {
-            throw new BusinessRuleException("RN-11", "Ya existe una sede con ese nombre");
-        }
         Location location = new Location(
                 request.name().trim(),
                 request.city().trim(),
@@ -63,9 +60,6 @@ public class LocationServiceImpl implements LocationService {
         validateSchedule(request);
         Location location = locationRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Sede no encontrada con id: " + id));
-        if (locationRepository.existsByNameIgnoreCaseAndIdNot(request.name().trim(), id)) {
-            throw new BusinessRuleException("RN-11", "Ya existe una sede con ese nombre");
-        }
         location.setName(request.name().trim());
         location.setCity(request.city().trim());
         location.setAddress(request.address().trim());

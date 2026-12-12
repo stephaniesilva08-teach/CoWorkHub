@@ -49,7 +49,7 @@ public class LocationController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Crear sede", description = "Solo ADMIN. El nombre es unico y la hora de cierre debe ser posterior a la de apertura")
+    @Operation(summary = "Crear sede", description = "Solo ADMIN. La hora de cierre debe ser posterior a la de apertura")
     public LocationResponse create(@Valid @RequestBody LocationRequest request) {
         return locationService.create(request);
     }

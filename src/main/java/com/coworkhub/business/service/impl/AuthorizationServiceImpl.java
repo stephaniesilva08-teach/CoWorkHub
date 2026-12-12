@@ -3,6 +3,7 @@ package com.coworkhub.business.service.impl;
 import com.coworkhub.config.security.AuthenticatedUser;
 import com.coworkhub.persistence.entity.Role;
 import com.coworkhub.persistence.repository.BookingRepository;
+import com.coworkhub.persistence.repository.MemberRepository;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -14,17 +15,23 @@ import org.springframework.stereotype.Service;
 public class AuthorizationServiceImpl {
 
     private final BookingRepository bookingRepository;
+    private final MemberRepository memberRepository;
 
-    public AuthorizationServiceImpl(BookingRepository bookingRepository) {
+    public AuthorizationServiceImpl(BookingRepository bookingRepository, MemberRepository memberRepository) {
         this.bookingRepository = bookingRepository;
+        this.memberRepository = memberRepository;
     }
 
     public boolean isOwnMember(Authentication authentication, Long memberId) {
         AuthenticatedUser user = currentUser(authentication);
-        return user != null
-                && user.getRole() == Role.MEMBER
-                && memberId != null
-                && memberId.equals(user.getMemberId());
+        if (user == null || user.getRole() != Role.MEMBER || memberId == null) {
+            return false;
+        }
+        if (!memberRepository.existsById(memberId)) {
+            // El recurso no existe: se deja que el servicio responda 404 en lugar de 403.
+            return true;
+        }
+        return memberId.equals(user.getMemberId());
     }
 
     public boolean isOwnBooking(Authentication authentication, Long bookingId) {
@@ -33,6 +40,10 @@ public class AuthorizationServiceImpl {
             return false;
         }
         Long ownerId = bookingRepository.findMemberIdByBookingId(bookingId).orElse(null);
+        if (ownerId == null) {
+            // El recurso no existe: se deja que el servicio responda 404 en lugar de 403.
+            return true;
+        }
         return user.getMemberId() != null && user.getMemberId().equals(ownerId);
     }
 

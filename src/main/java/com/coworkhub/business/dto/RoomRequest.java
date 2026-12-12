@@ -27,7 +27,7 @@ public record RoomRequest(
 
         @Schema(description = "Tarifa por hora", example = "50.00")
         @NotNull(message = "La tarifa por hora es obligatoria")
-        @DecimalMin(value = "0.01", message = "La tarifa por hora debe ser mayor que cero")
+        @DecimalMin(value = "0.00", message = "La tarifa por hora no puede ser negativa")
         BigDecimal hourlyRate,
 
         @Schema(description = "Indica si la sala se puede reservar", example = "true")
@@ -39,6 +39,6 @@ public record RoomRequest(
         Long locationId,
 
         @Schema(description = "Ids de equipamiento", example = "[1,2]")
-        Set<Long> equipmentIds
+        Set<@NotNull(message = "Cada id de equipamiento debe ser valido") Long> equipmentIds
 ) {
 }

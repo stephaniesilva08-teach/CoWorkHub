@@ -28,7 +28,7 @@ public record MembershipPlanRequest(
 
         @Schema(description = "Maximo de reservas activas futuras", example = "2")
         @NotNull(message = "El maximo de reservas activas es obligatorio")
-        @Min(value = 1, message = "El maximo de reservas activas debe ser al menos 1")
+        @Min(value = 0, message = "El maximo de reservas activas no puede ser negativo")
         Integer maxActiveBookings
 ) {
 }
