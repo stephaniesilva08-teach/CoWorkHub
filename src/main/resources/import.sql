@@ -35,7 +35,7 @@ INSERT INTO membership_plans (name, included_hours_per_month, overage_discount, 
 INSERT INTO membership_plans (name, included_hours_per_month, overage_discount, max_active_bookings) VALUES ('Plan Corporativo', 60, 40.00, 10);
 
 INSERT INTO user_accounts (username, password, role) VALUES ('admin', '$2a$10$ftwwZO3Y7WCVQqXuK.ZkmOmRFPOJR8ZT/8eT0uQglhKM8D/.Edl4m', 'ADMIN');
-INSERT INTO user_accounts (username, password, role) VALUES ('recepcion', '$2a$10$sh6SxkUifXI.xwfSvMr7BeKqnBdEtZPPhFgMm6fqk32/O7D.l0Giu', 'RECEPTIONIST');
+INSERT INTO user_accounts (username, password, role) VALUES ('recepcion', '$2a$10$O23TmTr4yMHc/gLVGnaR8eFp2lJK5GslGLlX4.WgZ0XEZqsc9YNKa', 'RECEPTIONIST');
 INSERT INTO user_accounts (username, password, role) VALUES ('ana', '$2a$10$RCs65VyoBd1bgxVX5RFxwOQEzknD3oRu3K3GyG31NinCikXX/bXE.', 'MEMBER');
 INSERT INTO user_accounts (username, password, role) VALUES ('carlos', '$2a$10$iyCLpqfzyooChJtwv6zcU.6/MWkE1Xgmk2.Z/G0QB.B2ev1TS4p82', 'MEMBER');
 

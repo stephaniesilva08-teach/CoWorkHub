@@ -61,7 +61,7 @@ public class Member {
         this.email = email;
         this.status = status;
         this.membershipPlan = membershipPlan;
-        this.userAccount = userAccount;
+        setUserAccount(userAccount);
     }
 
     public Long getId() {
@@ -113,7 +113,16 @@ public class Member {
     }
 
     public void setUserAccount(UserAccount userAccount) {
+        if (this.userAccount == userAccount) {
+            return;
+        }
+        if (this.userAccount != null) {
+            this.userAccount.setMember(null);
+        }
         this.userAccount = userAccount;
+        if (userAccount != null) {
+            userAccount.setMember(this);
+        }
     }
 
     public List<Booking> getBookings() {

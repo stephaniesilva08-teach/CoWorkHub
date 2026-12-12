@@ -21,6 +21,9 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     @Query("SELECT b FROM Booking b WHERE b.id = :id")
     Optional<Booking> findByIdWithDetails(@Param("id") Long id);
 
+    @Query("SELECT b.member.id FROM Booking b WHERE b.id = :id")
+    Optional<Long> findMemberIdByBookingId(@Param("id") Long id);
+
     @EntityGraph(attributePaths = {"room", "room.location", "member", "member.membershipPlan", "items", "items.additionalService"})
     @Query("""
             SELECT DISTINCT b FROM Booking b
