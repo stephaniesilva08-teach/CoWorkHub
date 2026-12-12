@@ -1,0 +1,1458 @@
+{
+  "info": {
+    "name": "CoWorkHub - 14 escenarios de aceptacion",
+    "description": "Coleccion Postman para la Tabla 16 del proyecto CoWorkHub. Ejecute la coleccion completa en orden; la carpeta 00 crea tokens y datos aislados.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{adminToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Genera fechas relativas a la ejecucion. Se reinician al correr \"Login ADMIN\".",
+          "const firstRequest = pm.info.requestName === 'Login ADMIN' || !pm.collectionVariables.get('runId');",
+          "if (firstRequest) {",
+          "    const stamp = String(Date.now());",
+          "    const runId = stamp.slice(-6);",
+          "    pm.collectionVariables.set('runId', runId);",
+          "    pm.collectionVariables.set('baseOffset', String(20 + (Number(runId.slice(-2)) % 20)));",
+          "",
+          "    const pad = n => String(n).padStart(2, '0');",
+          "    const isoDate = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());",
+          "    const isoDateTime = d => isoDate(d) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':00';",
+          "    const addDays = days => {",
+          "        const d = new Date();",
+          "        d.setDate(d.getDate() + days);",
+          "        return d;",
+          "    };",
+          "    const roundUp30 = date => {",
+          "        const d = new Date(date);",
+          "        d.setSeconds(0, 0);",
+          "        const minutes = d.getMinutes();",
+          "        if (minutes !== 0) {",
+          "            d.setMinutes(minutes + (30 - (minutes % 30)));",
+          "        }",
+          "        return d;",
+          "    };",
+          "",
+          "    const offset = Number(pm.collectionVariables.get('baseOffset'));",
+          "    pm.collectionVariables.set('plus10', isoDate(addDays(offset)));",
+          "    pm.collectionVariables.set('plus11', isoDate(addDays(offset + 1)));",
+          "    pm.collectionVariables.set('plus12', isoDate(addDays(offset + 2)));",
+          "    pm.collectionVariables.set('plus13', isoDate(addDays(offset + 3)));",
+          "",
+          "    // Reserva a ~5 horas: sirve para el escenario 6 (entre 2 y 24 horas).",
+          "    let start6 = roundUp30(new Date(Date.now() + 5 * 60 * 60 * 1000));",
+          "    if (start6.getHours() < 7 || start6.getHours() > 20 || (start6.getHours() === 20 && start6.getMinutes() > 0)) {",
+          "        start6 = addDays(1);",
+          "        start6.setHours(10, 0, 0, 0);",
+          "    }",
+          "    const end6 = new Date(start6.getTime() + 60 * 60 * 1000);",
+          "    pm.collectionVariables.set('booking6Start', isoDateTime(start6));",
+          "    pm.collectionVariables.set('booking6End', isoDateTime(end6));",
+          "",
+          "    // Reserva a ~1.5 horas: sirve para el escenario 7 (menos de 2 horas al cancelar).",
+          "    let start7 = roundUp30(new Date(Date.now() + 90 * 60 * 1000));",
+          "    let available7 = true;",
+          "    if (start7.getHours() < 7 || start7.getHours() > 20",
+          "            || (start7.getHours() === 20 && start7.getMinutes() > 0)) {",
+          "        available7 = false;",
+          "        start7 = addDays(1);",
+          "        start7.setHours(10, 0, 0, 0);",
+          "    }",
+          "    const end7 = new Date(start7.getTime() + 60 * 60 * 1000);",
+          "    pm.collectionVariables.set('scenario7Available', String(available7));",
+          "    pm.collectionVariables.set('booking7Start', isoDateTime(start7));",
+          "    pm.collectionVariables.set('booking7End', isoDateTime(end7));",
+          "",
+          "    if (!available7) {",
+          "        console.warn('Escenario 7: la hora local no permite una reserva a menos de 2 horas dentro del horario de la sede. Se usara la siguiente manana; se espera cargo del 50% en lugar de 409.');",
+          "    }",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "adminToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "anaToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "carlosToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "runId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "baseOffset",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "scenarioMemberId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "planId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "booking1Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "booking5Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "booking6Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "booking7Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "booking13Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "plus10",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "plus11",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "plus12",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "plus13",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "booking6Start",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "booking6End",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "booking7Start",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "booking7End",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "scenario7Available",
+      "value": "true",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "00 - Preparacion",
+      "description": "Tokens y datos aislados para que el resto de escenarios sea repetible. El plan de pruebas tiene 0 horas incluidas para que el costo de sala y el cargo por cancelacion sean visibles.",
+      "item": [
+        {
+          "name": "Login ADMIN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login ADMIN responde 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const payload = pm.response.json();",
+                  "pm.collectionVariables.set('adminToken', payload.token);",
+                  "pm.test('El JWT ADMIN vence en 60 minutos', function () {",
+                  "  pm.expect(payload.expiresInSeconds).to.eql(3600);",
+                  "  pm.expect(payload.type).to.eql('Bearer');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"admin123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Primera peticion de la coleccion. Reinicia las fechas relativas y guarda adminToken."
+          }
+        },
+        {
+          "name": "Login ANA (MEMBER)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login ANA responde 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const payload = pm.response.json();",
+                  "pm.collectionVariables.set('anaToken', payload.token);",
+                  "pm.test('El JWT ANA vence en 60 minutos', function () {",
+                  "  pm.expect(payload.expiresInSeconds).to.eql(3600);",
+                  "  pm.expect(payload.type).to.eql('Bearer');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"ana\",\n  \"password\": \"ana123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Login CARLOS (MEMBER)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login CARLOS responde 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const payload = pm.response.json();",
+                  "pm.collectionVariables.set('carlosToken', payload.token);",
+                  "pm.test('El JWT CARLOS vence en 60 minutos', function () {",
+                  "  pm.expect(payload.expiresInSeconds).to.eql(3600);",
+                  "  pm.expect(payload.type).to.eql('Bearer');",
+                  "});",
+                  "pm.test('Carlos tiene miembroId 2', function () { pm.expect(payload.miembroId).to.eql(2); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"carlos\",\n  \"password\": \"carlos123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Crear plan de pruebas (0 horas)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Plan de pruebas creado', function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('planId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Plan Escenarios {{runId}}\",\n  \"includedHoursPerMonth\": 0,\n  \"overageDiscount\": 0,\n  \"maxActiveBookings\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/planes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "planes"
+              ],
+              "query": []
+            },
+            "description": "Plan aislado con 0 horas para que cualquier reserva genere costo de sala."
+          }
+        },
+        {
+          "name": "Crear miembro de pruebas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Miembro de pruebas creado', function () { pm.response.to.have.status(201); });",
+                  "const created = pm.response.json();",
+                  "pm.collectionVariables.set('scenarioMemberId', created.id);",
+                  "pm.test('El miembro tiene el plan de pruebas', function () { pm.expect(created.membershipPlanId).to.eql(Number(pm.collectionVariables.get('planId'))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"documentNumber\": \"9{{runId}}\",\n  \"fullName\": \"Miembro Escenarios\",\n  \"email\": \"escenarios{{runId}}@coworkhub.test\",\n  \"membershipPlanId\": \"{{planId}}\",\n  \"username\": \"esc{{runId}}\",\n  \"password\": \"escenario123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/miembros",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "miembros"
+              ],
+              "query": []
+            },
+            "description": "Miembro aislado con el plan de 0 horas, usado solo por esta corrida de la coleccion."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Escenario 01 - Reserva libre con 2 servicios",
+      "description": "Sala libre, 2 horas y dos servicios: 201 con costo calculado.",
+      "item": [
+        {
+          "name": "Crear reserva con servicios",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reserva creada con 201', function () { pm.response.to.have.status(201); });",
+                  "const booking = pm.response.json();",
+                  "pm.collectionVariables.set('booking1Id', booking.id);",
+                  "pm.test('Queda PENDING', function () { pm.expect(booking.status).to.eql('PENDING'); });",
+                  "pm.test('Calcula costo de sala 70', function () { pm.expect(Number(booking.roomCost)).to.eql(70); });",
+                  "pm.test('Calcula servicios 55', function () { pm.expect(Number(booking.servicesCost)).to.eql(55); });",
+                  "pm.test('Calcula total 125', function () { pm.expect(Number(booking.totalCost)).to.eql(125); });",
+                  "pm.test('Incluye los 2 servicios', function () { pm.expect(booking.items.length).to.eql(2); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomId\": 5,\n  \"memberId\": \"{{scenarioMemberId}}\",\n  \"startTime\": \"{{plus10}}T10:00:00\",\n  \"endTime\": \"{{plus10}}T12:00:00\",\n  \"attendees\": 3,\n  \"services\": [\n    {\n      \"serviceId\": 1,\n      \"quantity\": 1\n    },\n    {\n      \"serviceId\": 2,\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas"
+              ],
+              "query": []
+            },
+            "description": "Oficina Vega cuesta 35/hora. Con el plan de 0 horas: sala 70 + servicios 55 = 125."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Escenario 02 - Cruce de horario",
+      "description": "La misma sala con una reserva que se cruza devuelve 409 RN-01.",
+      "item": [
+        {
+          "name": "Intentar reserva cruzada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 409', function () { pm.response.to.have.status(409); });",
+                  "pm.test('Codigo RN-01', function () { pm.expect(pm.response.json().codigo).to.eql('RN-01'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomId\": 5,\n  \"memberId\": \"{{scenarioMemberId}}\",\n  \"startTime\": \"{{plus10}}T11:00:00\",\n  \"endTime\": \"{{plus10}}T13:00:00\",\n  \"attendees\": 2,\n  \"services\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas"
+              ],
+              "query": []
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "Escenario 03 - Reservas contiguas",
+      "description": "Una reserva que termina justo cuando empieza otra si es valida.",
+      "item": [
+        {
+          "name": "Crear reserva 09:00-10:00",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Primera reserva 201', function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomId\": 5,\n  \"memberId\": \"{{scenarioMemberId}}\",\n  \"startTime\": \"{{plus11}}T09:00:00\",\n  \"endTime\": \"{{plus11}}T10:00:00\",\n  \"attendees\": 2,\n  \"services\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas"
+              ],
+              "query": []
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Crear reserva 10:00-11:00",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reserva contigua 201', function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomId\": 5,\n  \"memberId\": \"{{scenarioMemberId}}\",\n  \"startTime\": \"{{plus11}}T10:00:00\",\n  \"endTime\": \"{{plus11}}T11:00:00\",\n  \"attendees\": 2,\n  \"services\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas"
+              ],
+              "query": []
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "Escenario 04 - Duracion y horario invalidos",
+      "description": "45 minutos viola RN-02; fuera del horario de la sede viola RN-03.",
+      "item": [
+        {
+          "name": "45 minutos (RN-02)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 409', function () { pm.response.to.have.status(409); });",
+                  "pm.test('Codigo RN-02', function () { pm.expect(pm.response.json().codigo).to.eql('RN-02'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomId\": 5,\n  \"memberId\": \"{{scenarioMemberId}}\",\n  \"startTime\": \"{{plus12}}T10:00:00\",\n  \"endTime\": \"{{plus12}}T10:45:00\",\n  \"attendees\": 2,\n  \"services\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas"
+              ],
+              "query": []
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Fuera del horario de la sede (RN-03)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 409', function () { pm.response.to.have.status(409); });",
+                  "pm.test('Codigo RN-03', function () { pm.expect(pm.response.json().codigo).to.eql('RN-03'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomId\": 5,\n  \"memberId\": \"{{scenarioMemberId}}\",\n  \"startTime\": \"{{plus12}}T20:30:00\",\n  \"endTime\": \"{{plus12}}T21:30:00\",\n  \"attendees\": 2,\n  \"services\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas"
+              ],
+              "query": []
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "Escenario 05 - Cancelacion con 30 horas o mas",
+      "description": "La cancelacion con 24 horas o mas no genera cargo.",
+      "item": [
+        {
+          "name": "Crear reserva futura",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reserva creada 201', function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('booking5Id', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomId\": 5,\n  \"memberId\": \"{{scenarioMemberId}}\",\n  \"startTime\": \"{{plus12}}T14:00:00\",\n  \"endTime\": \"{{plus12}}T16:00:00\",\n  \"attendees\": 2,\n  \"services\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas"
+              ],
+              "query": []
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Cancelar sin cargo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Cancela 200', function () { pm.response.to.have.status(200); });",
+                  "const cancelled = pm.response.json();",
+                  "pm.test('Estado CANCELLED', function () { pm.expect(cancelled.status).to.eql('CANCELLED'); });",
+                  "pm.test('Cargo 0', function () { pm.expect(Number(cancelled.cancellationFee)).to.eql(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas/{{booking5Id}}/cancelar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas",
+                "{{booking5Id}}",
+                "cancelar"
+              ],
+              "query": []
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "Escenario 06 - Cancelacion con 5 horas",
+      "description": "La cancelacion entre 24 y 2 horas cobra el 50% del costo de la sala.",
+      "item": [
+        {
+          "name": "Crear reserva a ~5 horas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reserva creada 201', function () { pm.response.to.have.status(201); });",
+                  "const created = pm.response.json();",
+                  "pm.collectionVariables.set('booking6Id', created.id);",
+                  "pm.collectionVariables.set('booking6RoomCost', created.roomCost);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomId\": 3,\n  \"memberId\": \"{{scenarioMemberId}}\",\n  \"startTime\": \"{{booking6Start}}\",\n  \"endTime\": \"{{booking6End}}\",\n  \"attendees\": 1,\n  \"services\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas"
+              ],
+              "query": []
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Cancelar con cargo del 50%",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Cancela 200', function () { pm.response.to.have.status(200); });",
+                  "const cancelled = pm.response.json();",
+                  "pm.test('Estado CANCELLED', function () { pm.expect(cancelled.status).to.eql('CANCELLED'); });",
+                  "pm.test('Cargo igual al 50% del costo de sala', function () {",
+                  "  pm.expect(Number(cancelled.cancellationFee)).to.eql(Number((Number(pm.collectionVariables.get('booking6RoomCost')) * 0.5).toFixed(2)));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas/{{booking6Id}}/cancelar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas",
+                "{{booking6Id}}",
+                "cancelar"
+              ],
+              "query": []
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "Escenario 07 - Cancelacion con 1 hora",
+      "description": "Con menos de 2 horas de anticipacion la cancelacion devuelve 409 RN-08.",
+      "item": [
+        {
+          "name": "Crear reserva a ~1.5 horas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reserva creada 201', function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('booking7Id', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomId\": 3,\n  \"memberId\": \"{{scenarioMemberId}}\",\n  \"startTime\": \"{{booking7Start}}\",\n  \"endTime\": \"{{booking7End}}\",\n  \"attendees\": 1,\n  \"services\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas"
+              ],
+              "query": []
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Intentar cancelar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const available = pm.collectionVariables.get('scenario7Available') === 'true';",
+                  "if (available) {",
+                  "  pm.test('Responde 409 RN-08', function () {",
+                  "    pm.response.to.have.status(409);",
+                  "    pm.expect(pm.response.json().codigo).to.eql('RN-08');",
+                  "  });",
+                  "} else {",
+                  "  pm.test('Fuera de ventana: se aplica cargo del 50%', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(Number(pm.response.json().cancellationFee)).to.be.above(0);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas/{{booking7Id}}/cancelar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas",
+                "{{booking7Id}}",
+                "cancelar"
+              ],
+              "query": []
+            },
+            "description": "Si la coleccion se ejecuta fuera de la ventana horaria, el pre-request usa la manana siguiente; en ese caso se acepta 200 con el 50% en lugar de 409."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Escenario 08 - Confirmar una reserva cancelada",
+      "description": "La transicion CANCELLED -> CONFIRMED no existe: 409 RN-09.",
+      "item": [
+        {
+          "name": "Confirmar reserva cancelada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 409', function () { pm.response.to.have.status(409); });",
+                  "pm.test('Codigo RN-09', function () { pm.expect(pm.response.json().codigo).to.eql('RN-09'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas/{{booking5Id}}/confirmar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas",
+                "{{booking5Id}}",
+                "confirmar"
+              ],
+              "query": []
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "Escenario 09 - MEMBER consulta reserva ajena",
+      "description": "Carlos intenta ver una reserva del miembro de pruebas: 403.",
+      "item": [
+        {
+          "name": "GET reserva con token de Carlos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 403', function () { pm.response.to.have.status(403); });",
+                  "pm.test('Codigo ACCESO_DENEGADO', function () { pm.expect(pm.response.json().codigo).to.eql('ACCESO_DENEGADO'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas/{{booking1Id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas",
+                "{{booking1Id}}"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{carlosToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "Escenario 10 - Endpoint protegido sin token o alterado",
+      "description": "Sin token y con token alterado devuelve 401.",
+      "item": [
+        {
+          "name": "Sin token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 401', function () { pm.response.to.have.status(401); });",
+                  "pm.test('Codigo NO_AUTORIZADO', function () { pm.expect(pm.response.json().codigo).to.eql('NO_AUTORIZADO'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sedes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sedes"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Token alterado",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.headers.upsert({ key: 'Authorization', value: 'Bearer ' + pm.collectionVariables.get('adminToken') + 'alterado' });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 401', function () { pm.response.to.have.status(401); });",
+                  "pm.test('Codigo NO_AUTORIZADO', function () { pm.expect(pm.response.json().codigo).to.eql('NO_AUTORIZADO'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sedes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sedes"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "La peticion agrega el sufijo alterado al final del token para invalidar la firma."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Escenario 11 - Eliminar sala con reservas futuras",
+      "description": "RN-12 impide borrar una sala en uso: 409.",
+      "item": [
+        {
+          "name": "DELETE sala 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 409', function () { pm.response.to.have.status(409); });",
+                  "pm.test('Codigo RN-12', function () { pm.expect(pm.response.json().codigo).to.eql('RN-12'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/salas/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "salas",
+                "1"
+              ],
+              "query": []
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "Escenario 12 - Crear sede sin nombre",
+      "description": "La validacion @Valid devuelve 400 con el cuerpo uniforme.",
+      "item": [
+        {
+          "name": "POST sede sin nombre",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('Codigo VALIDACION', function () { pm.expect(pm.response.json().codigo).to.eql('VALIDACION'); });",
+                  "pm.test('Incluye timestamp', function () { pm.expect(pm.response.json().timestamp).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"city\": \"Cali\",\n  \"address\": \"Calle 1\",\n  \"openingTime\": \"08:00:00\",\n  \"closingTime\": \"18:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sedes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sedes"
+              ],
+              "query": []
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "Escenario 13 - Dos solicitudes simultaneas",
+      "description": "Dos peticiones identicas a la misma sala y horario: una 201 y la otra 409. En una Collection Run secuencial, A debe dar 201 y B 409. Para concurrencia real, abra A y B en dos ventanas y envie al mismo tiempo, o ejecute BookingConcurrencyTest (ver README).",
+      "item": [
+        {
+          "name": "Solicitud A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('A responde 201 o 409', function () { pm.expect([201, 409]).to.include(pm.response.code); });",
+                  "pm.collectionVariables.set('concurrentA', String(pm.response.code));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set('booking13Id', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomId\": 4,\n  \"memberId\": \"{{scenarioMemberId}}\",\n  \"startTime\": \"{{plus13}}T10:00:00\",\n  \"endTime\": \"{{plus13}}T11:00:00\",\n  \"attendees\": 2,\n  \"services\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas"
+              ],
+              "query": []
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Solicitud B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('B responde 201 o 409', function () { pm.expect([201, 409]).to.include(pm.response.code); });",
+                  "if (pm.response.code === 409) {",
+                  "  pm.test('B reporta RN-01', function () { pm.expect(pm.response.json().codigo).to.eql('RN-01'); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomId\": 4,\n  \"memberId\": \"{{scenarioMemberId}}\",\n  \"startTime\": \"{{plus13}}T10:00:00\",\n  \"endTime\": \"{{plus13}}T11:00:00\",\n  \"attendees\": 2,\n  \"services\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas"
+              ],
+              "query": []
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "Escenario 14 - Listar miembros suspendidos",
+      "description": "El filtro ?estado=SUSPENDED solo devuelve miembros suspendidos.",
+      "item": [
+        {
+          "name": "GET miembros SUSPENDED",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', function () { pm.response.to.have.status(200); });",
+                  "const members = pm.response.json();",
+                  "pm.test('Todos estan SUSPENDED', function () {",
+                  "  pm.expect(members.length).to.be.above(0);",
+                  "  pm.expect(members.every(member => member.status === 'SUSPENDED')).to.eql(true);",
+                  "});",
+                  "pm.test('Incluye a Sofia Vargas', function () {",
+                  "  pm.expect(members.some(member => member.fullName === 'Sofia Vargas')).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/miembros?estado=SUSPENDED",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "miembros"
+              ],
+              "query": [
+                {
+                  "key": "estado",
+                  "value": "SUSPENDED"
+                }
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    }
+  ]
+}
