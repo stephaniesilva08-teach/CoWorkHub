@@ -178,6 +178,7 @@ La colección `docs/coworkhub.postman_collection.json` se ejecutó completa con 
 | `src/main/resources/import.sql` | Presente y conforme a la Tabla 14. |
 | Colección de Postman/Insomnia con los 14 escenarios | `docs/coworkhub.postman_collection.json`. |
 | `docs/openapi.json` | Exportado desde `/v3/api-docs`, 25 rutas y 44 operaciones. |
+| `docs/diseno.md` | Análisis y diseño: alcance, actores, casos de uso, glosario, modelo entidad-relación, estados, trazabilidad y decisiones. |
 | `README.md` | Nombre, descripción, autor, tecnologías, requisitos, MySQL instalado o Docker, variables de entorno, ejecución, usuarios de prueba, roles y Swagger UI. |
 
 ---
@@ -188,7 +189,7 @@ La colección `docs/coworkhub.postman_collection.json` se ejecutó completa con 
 | :--- | :--- |
 | Modelo JPA (20 %) | Nueve entidades, relaciones, enumeraciones, repositorios y `import.sql`. |
 | Reglas de negocio (30 %) | RN-01 a RN-13 con servicios transaccionales y pruebas dedicadas. |
-| Arquitectura y calidad (15 %) | Separación en capas, DTO, interfaces de servicio, inyección por constructor y configuración centralizada. |
+| Arquitectura y calidad (15 %) | Separación en capas, DTO, interfaces de servicio, inyección por constructor, configuración centralizada, `@EntityGraph` para evitar N+1 e índices compuestos para las consultas de solapamiento y disponibilidad. |
 | Excepciones y códigos HTTP (10 %) | Excepciones propias, `@RestControllerAdvice` y cuerpo uniforme. |
 | Seguridad (15 %) | JWT stateless, BCrypt, roles y propietario con `@PreAuthorize`, `401`/`403`. |
 | Swagger, README y pruebas (10 %) | Swagger agrupado, OpenAPI exportado, README completo, 40 pruebas JUnit y colección Newman. |

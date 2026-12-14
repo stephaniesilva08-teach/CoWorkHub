@@ -9,6 +9,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
@@ -22,7 +23,13 @@ import java.util.List;
  * Reserva de una sala realizada por o para un miembro.
  */
 @Entity
-@Table(name = "bookings")
+@Table(
+    name = "bookings",
+    indexes = {
+        @Index(name = "idx_bookings_room_status_time", columnList = "room_id, status, start_time, end_time"),
+        @Index(name = "idx_bookings_member_status_time", columnList = "member_id, status, start_time, end_time")
+    }
+)
 public class Booking {
 
     @Id

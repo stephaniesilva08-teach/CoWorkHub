@@ -8,6 +8,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
@@ -29,6 +30,9 @@ import java.util.Set;
     name = "rooms",
     uniqueConstraints = {
         @UniqueConstraint(name = "uk_room_location_name", columnNames = {"location_id", "name"})
+    },
+    indexes = {
+        @Index(name = "idx_rooms_location_active", columnList = "location_id, active")
     }
 )
 public class Room {

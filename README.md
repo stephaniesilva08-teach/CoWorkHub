@@ -10,6 +10,7 @@ Aplicación web de gestión de una red de coworking desarrollada con **Java 21**
 
 - [Tecnologías](#tecnologías)
 - [Arquitectura](#arquitectura)
+- [Diseño y análisis](#diseño-y-análisis)
 - [Requisitos previos](#requisitos-previos)
 - [Preparar MySQL](#preparar-mysql)
 - [Configuración mediante variables de entorno](#configuración-mediante-variables-de-entorno)
@@ -64,6 +65,20 @@ src/main/java/com/coworkhub
 - Las escrituras están anotadas con `@Transactional`.
 - Las reglas de negocio lanzan excepciones propias que se traducen a `400`, `401`, `403`, `404` o `409`; ninguna regla de negocio responde `500`.
 - El frontend está en `src/main/resources/static` y consume la misma API REST.
+
+## Diseño y análisis
+
+El análisis y el diseño completos están en [`docs/diseno.md`](docs/diseno.md):
+
+- Objetivo, alcance incluido/fuera de alcance y supuestos.
+- Actores, roles y matriz de permisos.
+- 22 casos de uso con actor, requisito y endpoint asociado.
+- Flujos principales de crear reserva, cancelar reserva y consultar consumo.
+- Glosario del dominio.
+- Diagrama entidad-relación, tablas, restricciones y configuración JPA.
+- Máquina de estados de la reserva.
+- Trazabilidad de las reglas RN-01 a RN-13 y de los requisitos RF-01 a RF-15 hacia clases y pruebas.
+- Arquitectura, concurrencia, seguridad, errores HTTP, rendimiento, decisiones y limitaciones.
 
 ## Requisitos previos
 
