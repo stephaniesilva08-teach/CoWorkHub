@@ -2,7 +2,7 @@
 
 Aplicación web de gestión de una red de coworking desarrollada con **Java 21**, **Spring Boot 4.1.3**, **MySQL 8** y un frontend en **HTML, CSS y JavaScript**. Permite administrar sedes, salas, equipamiento, servicios adicionales, planes de membresía, miembros y reservas, aplicando autenticación JWT, control de acceso por rol/propietario y las reglas de negocio del proyecto.
 
-**Autor:** stephaniesilva — trabajo individual.
+**Integrante:** stephaniesilva — trabajo individual.
 
 ---
 
@@ -13,6 +13,7 @@ Aplicación web de gestión de una red de coworking desarrollada con **Java 21**
 - [Requisitos previos](#requisitos-previos)
 - [Preparar MySQL](#preparar-mysql)
 - [Configuración mediante variables de entorno](#configuración-mediante-variables-de-entorno)
+- [Instalación](#instalación)
 - [Ejecutar el proyecto](#ejecutar-el-proyecto)
 - [Usuarios de prueba](#usuarios-de-prueba)
 - [Roles y permisos](#roles-y-permisos)
@@ -148,6 +149,16 @@ export SPRING_DATASOURCE_PASSWORD=coworkhub
 export COWORKHUB_JWT_SECRET='UnaClaveLargaYSecretaDeAlMenos256BitsParaProduccion2026'
 ```
 
+## Instalación
+
+1. Clone el repositorio y sitúese en la raíz del proyecto.
+2. Verifique que usa **JDK 21**: `java -version`.
+3. No hace falta instalar Maven: el repositorio incluye `mvnw` (Linux/macOS) y `mvnw.cmd` (Windows).
+4. Prepare MySQL con la [Opción A](#opción-a--mysql-instalado) o la [Opción B](#opción-b--docker).
+5. El frontend no se compila ni se instala aparte: los archivos de `src/main/resources/static` se sirven desde el propio Spring Boot.
+
+Los datos de prueba iniciales se cargan desde `src/main/resources/import.sql` en cada arranque con `ddl-auto=create`.
+
 ## Ejecutar el proyecto
 
 Desde la raíz del repositorio:
@@ -226,6 +237,8 @@ curl -s http://localhost:8080/auth/perfil -H "Authorization: Bearer $TOKEN"
 
 La autorización se aplica con `@PreAuthorize` en los controladores. La propiedad del recurso se valida con el bean `authorizationService`, que compara el `miembroId` del JWT con el dueño del miembro o de la reserva.
 
+Basic Auth se usó solo como paso intermedio del módulo 08. La entrega final es **JWT stateless**: los endpoints protegidos exigen `Authorization: Bearer <token>` y no aceptan credenciales básicas, en línea con RF-12.
+
 ## Frontend
 
 El frontend es una SPA ligera servida por el propio Spring Boot:
@@ -242,7 +255,7 @@ Incluye:
 - Búsqueda de disponibilidad por sede, fecha, horario, capacidad y equipamiento.
 - Gestión de reservas: crear con servicios, ver detalle, agregar/quitar servicios, confirmar, completar y cancelar.
 - Gestión de miembros: registrar, editar, suspender, activar, eliminar y consultar consumo.
-- Catálogos CRUD exclusivos para `ADMIN`.
+- Catálogos: consulta en solo lectura para todos los roles autenticados y CRUD exclusivo para `ADMIN`.
 
 El frontend se sirve en <http://localhost:8080/>.
 
@@ -285,7 +298,7 @@ La colección está en:
 docs/coworkhub.postman_collection.json
 ```
 
-Incluye una carpeta de preparación y los **14 escenarios de aceptación** de la Tabla 16, con aserciones automáticas. La colección crea un plan y un miembro de pruebas aislados para que sea repetible y para que los costos de sala sean visibles.
+Incluye una carpeta de preparación y los **14 escenarios de aceptación** de la Tabla 16, con aserciones automáticas. La colección crea un plan, un miembro y una sede/sala 24 h aislados para que sea repetible, para que los costos de sala sean visibles y para que la cancelación con 1 h siempre produzca `409 RN-08`.
 
 ### Importar en Postman
 
@@ -320,7 +333,7 @@ También puede abrir las solicitudes **Solicitud A** y **Solicitud B** del escen
 Resultado actual:
 
 ```text
-Tests run: 32, Failures: 0, Errors: 0, Skipped: 0
+Tests run: 40, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
 ```
 
@@ -329,8 +342,9 @@ Detalle:
 | Prueba | Cobertura |
 | :--- | :--- |
 | `AcceptanceScenariosTest` | Escenarios 1–12 y 14, login/perfil, permisos de catálogos y reglas adicionales (21 pruebas) |
-| `LiteralComplianceAuditTest` | Unicidad de RN-11, DELETE sin cuerpo, RN-12, 403/404, formato de error y valores límite permitidos (9 pruebas) |
-| `BookingConcurrencyTest` | Escenario 13: dos solicitudes simultáneas (1 prueba) |
+| `LiteralComplianceAuditTest` | Unicidad de RN-11, DELETE sin cuerpo, RN-12, 403/404, formato de error, `Content-Type` no soportado y valores límite permitidos (10 pruebas) |
+| `SecurityAuditTest` | Token ausente/vencido, 403 por rol y propiedad, y endpoints públicos (6 pruebas) |
+| `BookingConcurrencyTest` | Escenario 13 y RN-06 con dos solicitudes simultáneas (2 pruebas) |
 | `CoWorkHubApplicationTests` | Carga del contexto Spring Boot (1 prueba) |
 
 Las pruebas usan H2 en modo MySQL y un perfil `test`, por lo que no requieren MySQL ni modifican la base de desarrollo. La colección Postman/Newman complementa las pruebas con peticiones HTTP reales contra MySQL.
@@ -371,7 +385,7 @@ Verificado contra MySQL 8 con la aplicación en ejecución:
 | :--- | :--- |
 | Frontend en `/` | `200 OK` y carga `index.html`, CSS y JS |
 | Swagger UI `/doc/swagger-ui.html` | Redirección `302` a la UI y carga correcta |
-| OpenAPI `/v3/api-docs` | `200 OK`, 25 rutas, grupos y esquema `bearerAuth` |
+| OpenAPI `/v3/api-docs` | `200 OK`, 25 rutas, 44 operaciones, respuestas `200/201`, grupos y esquema `bearerAuth` |
 | Health `/actuator/health` | `{"status":"UP"}` |
 | Login `ana/ana123` | `200 OK`, JWT de 3600 s, rol `MEMBER`, `miembroId=1` |
 | Reserva con 2 servicios | `201 Created`, costo calculado (sala 70 + servicios 55 = 125) |
@@ -385,14 +399,14 @@ Verificado contra MySQL 8 con la aplicación en ejecución:
 | Eliminar sala en uso | `409 Conflict`, código `RN-12` |
 | Sede sin nombre | `400 Bad Request`, código `VALIDACION` |
 | Filtro `?estado=SUSPENDED` | `200 OK`, solo miembros suspendidos |
-| `./mvnw test` | 32 pruebas, 0 fallos |
-| Newman (colección completa) | 26 peticiones, 53 aserciones, 0 fallos |
+| `./mvnw test` | 40 pruebas, 0 fallos |
+| Newman (colección completa) | 28 peticiones, 56 aserciones, 0 fallos |
 
 Ejemplo de verificación rápida:
 
 ```bash
 curl -s http://localhost:8080/actuator/health
-# {"groups":["liveness","readiness"],"status":"UP"}
+# {"status":"UP"}
 
 TOKEN=$(curl -s -X POST http://localhost:8080/auth/login \
   -H 'Content-Type: application/json' \

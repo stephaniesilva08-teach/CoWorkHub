@@ -194,5 +194,6 @@ public abstract class AcceptanceTestSupport {
         locationRepository.deleteAll();
         membershipPlanRepository.deleteAll();
         additionalServiceRepository.deleteAll();
+        bookingRepository.flush();
     }
 }

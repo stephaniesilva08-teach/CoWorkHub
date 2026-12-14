@@ -7,7 +7,7 @@ const VIEW_META = {
     bookings: ['Reservas', 'Crea, consulta y gestiona las reservas'],
     availability: ['Disponibilidad', 'Encuentra salas libres por sede, fecha y horario'],
     members: ['Miembros', 'Registro, planes y estado de los miembros'],
-    catalogs: ['Catálogos', 'Administra sedes, salas, equipamiento, servicios y planes'],
+    catalogs: ['Catálogos', 'Consulta sedes, salas, equipamiento, servicios y planes'],
     consumption: ['Mi consumo', 'Horas incluidas, usadas, restantes y excedentes']
 };
 
@@ -16,7 +16,7 @@ const NAV_ITEMS = [
     { id: 'bookings', label: 'Reservas', icon: '▤' },
     { id: 'availability', label: 'Disponibilidad', icon: '◇' },
     { id: 'members', label: 'Miembros', icon: '◎', roles: ['ADMIN', 'RECEPTIONIST'] },
-    { id: 'catalogs', label: 'Catálogos', icon: '▦', roles: ['ADMIN'] },
+    { id: 'catalogs', label: 'Catálogos', icon: '▦' },
     { id: 'consumption', label: 'Mi consumo', icon: '◔', roles: ['MEMBER'] }
 ];
 
@@ -326,7 +326,7 @@ async function renderDashboard() {
                 <div class="card-body" style="display:grid;gap:10px">
                     <button class="btn btn-primary" data-goto="bookings" type="button">Gestionar reservas</button>
                     <button class="btn btn-secondary" data-goto="availability" type="button">Buscar disponibilidad</button>
-                    ${isAdmin() ? '<button class="btn btn-secondary" data-goto="catalogs" type="button">Administrar catálogos</button>' : ''}
+                    ${isAdmin() ? '<button class="btn btn-secondary" data-goto="catalogs" type="button">Administrar catálogos</button>' : '<button class="btn btn-secondary" data-goto="catalogs" type="button">Consultar catálogos</button>'}
                     ${isStaff() ? '<button class="btn btn-secondary" data-goto="members" type="button">Ver miembros</button>' : ''}
                 </div>
             </section>`}
@@ -1140,6 +1140,8 @@ async function renderCatalogs() {
     const current = state.catalogs[active];
     const definition = CATALOG_DEFS[active];
 
+    const admin = isAdmin();
+
     refs.content.innerHTML = `
         <div class="tabs">
             ${Object.entries(CATALOG_DEFS).map(([key, def]) => `
@@ -1150,22 +1152,25 @@ async function renderCatalogs() {
         <section class="card">
             <div class="card-head">
                 <div><h2>${definition.label}</h2><p>${current.length} registro${current.length === 1 ? '' : 's'}</p></div>
-                <button class="btn btn-primary btn-sm" id="newCatalogButton" type="button">+ Nuevo</button>
+                ${admin
+                    ? '<button class="btn btn-primary btn-sm" id="newCatalogButton" type="button">+ Nuevo</button>'
+                    : '<span class="chip">Solo lectura</span>'}
             </div>
             <div class="table-wrap">
                 ${current.length ? `
                 <table>
-                    <thead><tr>${definition.columns.map(column => `<th>${column.label}</th>`).join('')}<th>Acciones</th></tr></thead>
+                    <thead><tr>${definition.columns.map(column => `<th>${column.label}</th>`).join('')}${admin ? '<th>Acciones</th>' : ''}</tr></thead>
                     <tbody>
                         ${current.map(item => `
                             <tr>
                                 ${definition.columns.map(column => `<td>${column.render(item)}</td>`).join('')}
+                                ${admin ? `
                                 <td>
                                     <div class="table-actions">
                                         <button class="btn btn-secondary btn-sm" data-edit-catalog="${item.id}" type="button">Editar</button>
                                         <button class="btn btn-danger btn-sm" data-delete-catalog="${item.id}" type="button">Eliminar</button>
                                     </div>
-                                </td>
+                                </td>` : ''}
                             </tr>
                         `).join('')}
                     </tbody>
@@ -1173,6 +1178,7 @@ async function renderCatalogs() {
             </div>
         </section>
 
+        ${admin ? `
         <section class="card">
             <div class="card-head">
                 <div><h2 id="catalogFormTitle">Nuevo registro</h2><p>Completa los datos y guarda los cambios</p></div>
@@ -1188,7 +1194,15 @@ async function renderCatalogs() {
                     </div>
                 </form>
             </div>
-        </section>
+        </section>` : `
+        <section class="card">
+            <div class="card-head">
+                <div><h2>Solo lectura</h2><p>El ADMIN es el único que crea, modifica o elimina catálogos.</p></div>
+            </div>
+            <div class="card-body">
+                <p class="muted">Puedes consultar sedes, salas, equipamiento, servicios y planes, y usarlos al buscar disponibilidad o crear reservas.</p>
+            </div>
+        </section>`}
     `;
 
     refs.content.querySelectorAll('[data-catalog-tab]').forEach(button => {
@@ -1200,55 +1214,57 @@ async function renderCatalogs() {
     });
 
     const form = document.getElementById('catalogForm');
-    const fillForm = record => {
-        state.catalogEditingId = record ? record.id : null;
-        document.getElementById('catalogFormTitle').textContent = record ? `Editar ${definition.label.toLowerCase()} #${record.id}` : 'Nuevo registro';
-        definition.fields.forEach(field => {
-            const element = form.elements.namedItem(field.name);
-            if (field.type === 'equipment') {
-                const selected = new Set((record?.equipment || []).map(item => item.id));
-                form.querySelectorAll(`input[name="${field.name}"]`).forEach(input => {
-                    input.checked = selected.has(Number(input.value));
-                });
-            } else if (field.type === 'checkbox') {
-                if (element) element.checked = record ? Boolean(record[field.name]) : true;
-            } else if (element) {
-                let value = record ? record[field.name] : '';
-                if (field.type === 'time' && value) value = String(value).slice(0, 5);
-                element.value = value ?? '';
+    if (form) {
+        const fillForm = record => {
+            state.catalogEditingId = record ? record.id : null;
+            document.getElementById('catalogFormTitle').textContent = record ? `Editar ${definition.label.toLowerCase()} #${record.id}` : 'Nuevo registro';
+            definition.fields.forEach(field => {
+                const element = form.elements.namedItem(field.name);
+                if (field.type === 'equipment') {
+                    const selected = new Set((record?.equipment || []).map(item => item.id));
+                    form.querySelectorAll(`input[name="${field.name}"]`).forEach(input => {
+                        input.checked = selected.has(Number(input.value));
+                    });
+                } else if (field.type === 'checkbox') {
+                    if (element) element.checked = record ? Boolean(record[field.name]) : true;
+                } else if (element) {
+                    let value = record ? record[field.name] : '';
+                    if (field.type === 'time' && value) value = String(value).slice(0, 5);
+                    element.value = value ?? '';
+                }
+            });
+        };
+
+        document.getElementById('newCatalogButton').addEventListener('click', () => fillForm(null));
+        document.getElementById('cancelCatalogEdit').addEventListener('click', () => fillForm(null));
+
+        refs.content.querySelectorAll('[data-edit-catalog]').forEach(button => {
+            const record = current.find(item => item.id === Number(button.dataset.editCatalog));
+            button.addEventListener('click', () => fillForm(record));
+        });
+        refs.content.querySelectorAll('[data-delete-catalog]').forEach(button => {
+            button.addEventListener('click', () => deleteCatalogRecord(active, Number(button.dataset.deleteCatalog)));
+        });
+
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            const payload = buildCatalogPayload(definition, form);
+            try {
+                if (state.catalogEditingId) {
+                    await api('PUT', `${definition.endpoint}/${state.catalogEditingId}`, payload);
+                    toast('Registro actualizado', 'success');
+                } else {
+                    await api('POST', definition.endpoint, payload);
+                    toast('Registro creado', 'success');
+                }
+                state.catalogs = null;
+                state.catalogEditingId = null;
+                navigate('catalogs');
+            } catch (error) {
+                handleError(error);
             }
         });
-    };
-
-    document.getElementById('newCatalogButton').addEventListener('click', () => fillForm(null));
-    document.getElementById('cancelCatalogEdit').addEventListener('click', () => fillForm(null));
-
-    refs.content.querySelectorAll('[data-edit-catalog]').forEach(button => {
-        const record = current.find(item => item.id === Number(button.dataset.editCatalog));
-        button.addEventListener('click', () => fillForm(record));
-    });
-    refs.content.querySelectorAll('[data-delete-catalog]').forEach(button => {
-        button.addEventListener('click', () => deleteCatalogRecord(active, Number(button.dataset.deleteCatalog)));
-    });
-
-    form.addEventListener('submit', async event => {
-        event.preventDefault();
-        const payload = buildCatalogPayload(definition, form);
-        try {
-            if (state.catalogEditingId) {
-                await api('PUT', `${definition.endpoint}/${state.catalogEditingId}`, payload);
-                toast('Registro actualizado', 'success');
-            } else {
-                await api('POST', definition.endpoint, payload);
-                toast('Registro creado', 'success');
-            }
-            state.catalogs = null;
-            state.catalogEditingId = null;
-            navigate('catalogs');
-        } catch (error) {
-            handleError(error);
-        }
-    });
+    }
 }
 
 function catalogField(field, record) {

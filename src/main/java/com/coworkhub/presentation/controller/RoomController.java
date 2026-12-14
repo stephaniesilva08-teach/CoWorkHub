@@ -3,6 +3,8 @@ package com.coworkhub.presentation.controller;
 import com.coworkhub.business.dto.RoomRequest;
 import com.coworkhub.business.dto.RoomResponse;
 import com.coworkhub.business.service.RoomService;
+import com.coworkhub.presentation.docs.ApiCreatedResponse;
+import com.coworkhub.presentation.docs.ApiOkResponse;
 import com.coworkhub.presentation.docs.ApiStandardErrors;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -37,6 +39,7 @@ public class RoomController {
     }
 
     @GetMapping
+    @ApiOkResponse
     @Operation(summary = "Listar salas", description = "Acepta ?sedeId= para filtrar por sede")
     public List<RoomResponse> findAll(
             @Parameter(description = "Id de la sede") @RequestParam(required = false) Long sedeId
@@ -45,6 +48,7 @@ public class RoomController {
     }
 
     @GetMapping("/{id}")
+    @ApiOkResponse
     @Operation(summary = "Consultar una sala")
     public RoomResponse findById(@PathVariable Long id) {
         return roomService.findById(id);
@@ -52,6 +56,7 @@ public class RoomController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @ApiCreatedResponse
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Crear sala", description = "Solo ADMIN. El nombre es unico dentro de la sede (RN-11)")
     public RoomResponse create(@Valid @RequestBody RoomRequest request) {
@@ -59,6 +64,7 @@ public class RoomController {
     }
 
     @PutMapping("/{id}")
+    @ApiOkResponse
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Actualizar sala", description = "Solo ADMIN")
     public RoomResponse update(@PathVariable Long id, @Valid @RequestBody RoomRequest request) {
@@ -66,6 +72,7 @@ public class RoomController {
     }
 
     @DeleteMapping("/{id}")
+    @ApiOkResponse
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Eliminar sala", description = "Solo ADMIN. Falla con RN-12 si tiene reservas")
     public void delete(@PathVariable Long id) {

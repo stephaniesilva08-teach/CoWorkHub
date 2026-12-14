@@ -307,6 +307,19 @@ class LiteralComplianceAuditTest extends AcceptanceTestSupport {
                 .andReturn().getResponse().getContentAsString());
     }
 
+    @Test
+    @DisplayName("Content-Type no soportado devuelve 400 uniforme, no 500")
+    void unsupportedMediaTypeReturnsUniformBadRequest() throws Exception {
+        String body = mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.TEXT_PLAIN)
+                        .content("admin"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.codigo").value("SOLICITUD_INVALIDA"))
+                .andReturn().getResponse().getContentAsString();
+
+        assertErrorShape(body);
+    }
+
     private void assertErrorShape(String body) {
         assertThat(JsonPath.<Object>read(body, "$.error")).isNotNull();
         assertThat(JsonPath.<Object>read(body, "$.codigo")).isNotNull();

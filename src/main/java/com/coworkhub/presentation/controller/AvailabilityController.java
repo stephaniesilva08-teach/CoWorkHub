@@ -2,6 +2,7 @@ package com.coworkhub.presentation.controller;
 
 import com.coworkhub.business.dto.RoomResponse;
 import com.coworkhub.business.service.AvailabilityService;
+import com.coworkhub.presentation.docs.ApiOkResponse;
 import com.coworkhub.presentation.docs.ApiStandardErrors;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -31,6 +32,7 @@ public class AvailabilityController {
     }
 
     @GetMapping
+    @ApiOkResponse
     @Operation(summary = "Buscar salas libres",
             description = "Devuelve las salas activas de una sede sin cruces en el rango indicado. "
                     + "Acepta filtros opcionales de capacidad minima y equipamientoIds (separados por coma o repetidos)")

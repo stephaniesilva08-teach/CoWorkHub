@@ -3,6 +3,8 @@ package com.coworkhub.presentation.controller;
 import com.coworkhub.business.dto.MembershipPlanRequest;
 import com.coworkhub.business.dto.MembershipPlanResponse;
 import com.coworkhub.business.service.MembershipPlanService;
+import com.coworkhub.presentation.docs.ApiCreatedResponse;
+import com.coworkhub.presentation.docs.ApiOkResponse;
 import com.coworkhub.presentation.docs.ApiStandardErrors;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -35,12 +37,14 @@ public class MembershipPlanController {
     }
 
     @GetMapping
+    @ApiOkResponse
     @Operation(summary = "Listar planes")
     public List<MembershipPlanResponse> findAll() {
         return membershipPlanService.findAll();
     }
 
     @GetMapping("/{id}")
+    @ApiOkResponse
     @Operation(summary = "Consultar un plan")
     public MembershipPlanResponse findById(@PathVariable Long id) {
         return membershipPlanService.findById(id);
@@ -48,6 +52,7 @@ public class MembershipPlanController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @ApiCreatedResponse
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Crear plan", description = "Solo ADMIN. El nombre es unico (RN-11)")
     public MembershipPlanResponse create(@Valid @RequestBody MembershipPlanRequest request) {
@@ -55,6 +60,7 @@ public class MembershipPlanController {
     }
 
     @PutMapping("/{id}")
+    @ApiOkResponse
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Actualizar plan", description = "Solo ADMIN")
     public MembershipPlanResponse update(@PathVariable Long id, @Valid @RequestBody MembershipPlanRequest request) {
@@ -62,6 +68,7 @@ public class MembershipPlanController {
     }
 
     @DeleteMapping("/{id}")
+    @ApiOkResponse
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Eliminar plan", description = "Solo ADMIN. Falla con RN-12 si tiene miembros")
     public void delete(@PathVariable Long id) {

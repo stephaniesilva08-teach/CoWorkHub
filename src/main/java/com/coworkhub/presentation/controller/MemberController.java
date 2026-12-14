@@ -7,6 +7,8 @@ import com.coworkhub.business.dto.MemberUpdateRequest;
 import com.coworkhub.business.exception.BadRequestException;
 import com.coworkhub.business.service.MemberService;
 import com.coworkhub.persistence.entity.MemberStatus;
+import com.coworkhub.presentation.docs.ApiCreatedResponse;
+import com.coworkhub.presentation.docs.ApiOkResponse;
 import com.coworkhub.presentation.docs.ApiStandardErrors;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -44,6 +46,7 @@ public class MemberController {
     }
 
     @GetMapping
+    @ApiOkResponse
     @PreAuthorize("hasAnyRole('ADMIN', 'RECEPTIONIST')")
     @Operation(summary = "Listar miembros", description = "Solo ADMIN y RECEPTIONIST. Filtros opcionales por nombre y estado")
     public List<MemberResponse> findAll(
@@ -54,6 +57,7 @@ public class MemberController {
     }
 
     @GetMapping("/{id}")
+    @ApiOkResponse
     @PreAuthorize("hasAnyRole('ADMIN', 'RECEPTIONIST') or @authorizationService.isOwnMember(authentication, #id)")
     @Operation(summary = "Consultar un miembro", description = "Un MEMBER solo puede consultar su propio id")
     public MemberResponse findById(@PathVariable Long id) {
@@ -62,6 +66,7 @@ public class MemberController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @ApiCreatedResponse
     @PreAuthorize("hasAnyRole('ADMIN', 'RECEPTIONIST')")
     @Operation(summary = "Registrar miembro", description = "Crea el Member y su UserAccount MEMBER en una sola operacion (RF-02)")
     public MemberResponse create(@Valid @RequestBody MemberCreateRequest request) {
@@ -69,6 +74,7 @@ public class MemberController {
     }
 
     @PutMapping("/{id}")
+    @ApiOkResponse
     @PreAuthorize("hasAnyRole('ADMIN', 'RECEPTIONIST')")
     @Operation(summary = "Actualizar miembro", description = "Actualiza nombre, email y plan")
     public MemberResponse update(@PathVariable Long id, @Valid @RequestBody MemberUpdateRequest request) {
@@ -76,6 +82,7 @@ public class MemberController {
     }
 
     @PatchMapping("/{id}/suspender")
+    @ApiOkResponse
     @PreAuthorize("hasAnyRole('ADMIN', 'RECEPTIONIST')")
     @Operation(summary = "Suspender miembro")
     public MemberResponse suspend(@PathVariable Long id) {
@@ -83,6 +90,7 @@ public class MemberController {
     }
 
     @PatchMapping("/{id}/activar")
+    @ApiOkResponse
     @PreAuthorize("hasAnyRole('ADMIN', 'RECEPTIONIST')")
     @Operation(summary = "Reactivar miembro")
     public MemberResponse activate(@PathVariable Long id) {
@@ -90,6 +98,7 @@ public class MemberController {
     }
 
     @DeleteMapping("/{id}")
+    @ApiOkResponse
     @PreAuthorize("hasAnyRole('ADMIN', 'RECEPTIONIST')")
     @Operation(summary = "Eliminar miembro", description = "Falla con RN-12 si tiene reservas")
     public void delete(@PathVariable Long id) {
@@ -97,6 +106,7 @@ public class MemberController {
     }
 
     @GetMapping("/{id}/consumo")
+    @ApiOkResponse
     @PreAuthorize("hasAnyRole('ADMIN', 'RECEPTIONIST') or @authorizationService.isOwnMember(authentication, #id)")
     @Operation(summary = "Consultar consumo mensual", description = "Horas incluidas, usadas, restantes y excedentes (RF-10)")
     public MemberConsumptionResponse consumption(

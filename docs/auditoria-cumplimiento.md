@@ -2,9 +2,9 @@
 
 **Fuente de verdad:** `proyecto_final_spring_boot_r2_coworkhub.md`.
 **Alcance:** revisión literal de las secciones 1 a 9, del código fuente, de los datos de prueba y de las evidencias de ejecución.
-**Resultado global:** conforme. No quedan desviaciones conocidas frente al enunciado.
+**Resultado global:** conforme tras aplicar las correcciones de la revisión final. No quedan desviaciones conocidas frente al enunciado.
 
-La auditoría se hizo sobre la aplicación en ejecución con MySQL 8, sobre las 32 pruebas automatizadas y sobre la colección de Newman. Cuando el enunciado enumera algo de forma cerrada (por ejemplo, la lista de unicidad de RN-11), esa enumeración se trató como exhaustiva. Cuando no fija un mínimo o un formato, no se añadió una restricción que impidiera una petición válida según el texto.
+La auditoría se hizo sobre la aplicación en ejecución con MySQL 8, sobre las 40 pruebas automatizadas y sobre la colección de Newman. Cuando el enunciado enumera algo de forma cerrada (por ejemplo, la lista de unicidad de RN-11), esa enumeración se trató como exhaustiva. Cuando no fija un mínimo o un formato, no se añadió una restricción que impidiera una petición válida según el texto.
 
 ---
 
@@ -17,7 +17,14 @@ La auditoría se hizo sobre la aplicación en ejecución con MySQL 8, sobre las 
 | 3 | Se imponían mínimos no exigidos por el enunciado: 3 caracteres de usuario, 6 de contraseña, tarifa de sala mayor que cero y `maxActiveBookings` mayor o igual que 1. | Se relajaron: usuario y contraseña solo tienen máximo de columna; tarifa admite `0`; `maxActiveBookings` admite `0`. | `MemberCreateRequest`, `RoomRequest`, `MembershipPlanRequest` |
 | 4 | Un elemento `null` dentro de `services` o `equipmentIds` podía terminar en `500`. | Se validan los elementos de las colecciones y se devuelve `400` con el cuerpo uniforme. | `BookingCreateRequest`, `RoomRequest` |
 | 5 | La documentación de la sede seguía diciendo que el nombre era único. | Se corrigieron las descripciones de Swagger y del DTO y se regeneró `docs/openapi.json`. | `LocationController`, `LocationRequest`, `docs/openapi.json` |
-| 6 | Faltaban pruebas de regresión para los puntos anteriores y para varios bordes del enunciado. | Se añadió `LiteralComplianceAuditTest` con 9 pruebas. | `src/test/java/com/coworkhub/presentation/LiteralComplianceAuditTest.java` |
+| 6 | Faltaban pruebas de regresión para los puntos anteriores y para varios bordes del enunciado. | Se añadió `LiteralComplianceAuditTest` con 10 pruebas y `SecurityAuditTest` con 6 pruebas. | `src/test/java/com/coworkhub/presentation/LiteralComplianceAuditTest.java`, `SecurityAuditTest.java` |
+| 7 | Un `Content-Type` no soportado (por ejemplo `text/plain`) caía en el manejador genérico y devolvía `500`. | Se mapeó `HttpMediaTypeNotSupportedException` a `400` con código `SOLICITUD_INVALIDA` y el cuerpo uniforme. | `GlobalExceptionHandler`, `LiteralComplianceAuditTest` |
+| 8 | `docs/openapi.json` no documentaba ninguna respuesta de éxito. | Se añadieron las anotaciones `ApiOkResponse` y `ApiCreatedResponse` con `useReturnTypeSchema`; el JSON ahora documenta `200` en 37 operaciones y `201` en las 7 creaciones. | `presentation/docs/ApiOkResponse`, `ApiCreatedResponse`, controladores, `docs/openapi.json` |
+| 9 | El README mostraba un ejemplo de health con grupos que no coincidía con la respuesta real. | Se corrigió el ejemplo a `{"status":"UP"}`. | `README.md` |
+| 10 | RN-06 y el cálculo de RN-07 podían verse afectados por dos altas simultáneas del mismo miembro en salas distintas. | Se añadió un bloqueo pesimista por miembro y una prueba de concurrencia específica. | `MemberRepository`, `BookingServiceImpl`, `BookingConcurrencyTest` |
+| 11 | La auditoría anterior afirmaba que `/actuator/health` y las rutas de Swagger formaban parte de las 25 rutas de `openapi.json`, pero no están en ese archivo. | Se corrigió la redacción para distinguir las 25 rutas de la API de los endpoints públicos de salud y documentación. | `docs/auditoria-cumplimiento.md` |
+| 12 | La UI ocultaba «Catálogos» a los roles distintos de `ADMIN`, aunque el enunciado permite a `MEMBER` consultarlos. | La vista quedó visible para todos los roles autenticados en modo solo lectura; alta, edición y borrado siguen reservados a `ADMIN`. | `static/js/app.js`, `README.md` |
+| 13 | El escenario 7 de Postman dependía de la hora real y podía no producir `409` fuera del horario de la sede. | La colección crea una sede/sala 24 h y calcula la reserva con 75 min de anticipación, por lo que siempre devuelve `409 RN-08`. | `docs/coworkhub.postman_collection.json` |
 
 ---
 
@@ -27,7 +34,7 @@ La auditoría se hizo sobre la aplicación en ejecución con MySQL 8, sobre las 
 | :--- | :--- | :--- |
 | `ADMIN` | Único rol que crea, actualiza y elimina catálogos (sedes, salas, equipamiento, servicios y planes). También gestiona miembros y reservas. | `@PreAuthorize("hasRole('ADMIN')")` en los cinco controladores de catálogos; prueba «Solo ADMIN modifica catálogos». |
 | `RECEPTIONIST` | Gestiona miembros y todas las reservas. Consulta catálogos y disponibilidad con token. | `hasAnyRole('ADMIN', 'RECEPTIONIST')` en miembros y reservas; prueba de permisos. |
-| `MEMBER` | Consulta catálogos y disponibilidad; crea, consulta, modifica servicios y cancela solo sus reservas; consulta solo su consumo. | `AuthorizationServiceImpl` (`isOwnMember`, `isOwnBooking`, `canCreateForMember`, `effectiveMemberFilter`); pruebas RN-13 y escenario 9. |
+| `MEMBER` | Consulta catálogos y disponibilidad; crea, consulta, modifica servicios y cancela solo sus reservas; consulta solo su consumo. | `AuthorizationServiceImpl` (`isOwnMember`, `isOwnBooking`, `canCreateForMember`, `effectiveMemberFilter`); vista de catálogos en solo lectura; pruebas RN-13 y escenario 9. |
 
 * Un miembro y su cuenta se crean juntos en `POST /api/miembros`; `Member` y `UserAccount` están unidos 1 a 1 con `cascade` y `orphanRemoval`.
 * Los miembros de `import.sql` sin cuenta siguen existiendo y pueden recibir reservas de un empleado.
@@ -99,9 +106,9 @@ Enumeraciones: `RoomType` (`MEETING_ROOM`, `PRIVATE_OFFICE`, `DESK`), `MemberSta
 
 ## 6. Sección 5 — Endpoints y respuestas
 
-Se verificaron las 25 rutas documentadas en `docs/openapi.json`:
+Se verificaron las 25 rutas (44 operaciones) de `docs/openapi.json`. El JSON exportado contiene únicamente las rutas de la API; `/actuator/health`, `/doc/swagger-ui.html` y `/v3/api-docs` son públicos y se comprobaron en ejecución, pero no forman parte del documento OpenAPI.
 
-* Autenticación y plataforma: `/auth/login`, `/auth/perfil`, `/actuator/health`, `/doc/swagger-ui.html`, `/v3/api-docs`.
+* Autenticación: `/auth/login` y `/auth/perfil`.
 * Catálogos: `/api/sedes`, `/api/salas`, `/api/equipamientos`, `/api/servicios-adicionales`, `/api/planes`, cada uno con `GET` lista, `GET /{id}`, `POST`, `PUT /{id}` y `DELETE /{id}`. `/api/salas` acepta `?sedeId=`.
 * Miembros: lista con `?nombre=&estado=`, consulta, alta, actualización, suspender, activar, eliminar y consumo.
 * Disponibilidad: `/api/disponibilidad` con `sedeId`, `fecha`, `horaInicio`, `horaFin`, `capacidadMinima` y `equipamientoIds`.
@@ -110,10 +117,11 @@ Se verificaron las 25 rutas documentadas en `docs/openapi.json`:
 Códigos y cuerpo:
 
 * `201` al crear, `200` en el resto de éxitos y `200` sin cuerpo en los `DELETE`.
-* `400` para datos faltantes o con formato inválido, `401` sin token o con token alterado/vencido, `403` sin permiso, `404` para recursos inexistentes y `409` para reglas de negocio o duplicados.
-* Todos los errores usan el mismo cuerpo `{ "error", "codigo", "timestamp" }`, incluidos los `401` y `403` generados por seguridad.
+* Cada operación documenta su respuesta exitosa: 37 operaciones con `200` y las 7 creaciones con `201`, usando el esquema del tipo de retorno.
+* `400` para datos faltantes, formato inválido o `Content-Type` no soportado, `401` sin token o con token alterado/vencido, `403` sin permiso, `404` para recursos inexistentes y `409` para reglas de negocio o duplicados.
+* Todos los errores usan el mismo cuerpo `{ "error", "codigo", "timestamp" }`, incluidos los `401`, los `403` generados por seguridad y el `400` de `Content-Type`.
 
-La prueba «Formato de error uniforme en 400, 401, 403, 404 y 409» comprueba las tres propiedades en cada caso.
+La prueba «Formato de error uniforme en 400, 401, 403, 404 y 409» comprueba las tres propiedades en cada caso; la prueba «Content-Type no soportado devuelve 400 uniforme, no 500» cubre el caso de negativa de contenido.
 
 ---
 
@@ -133,7 +141,7 @@ La prueba «Formato de error uniforme en 400, 401, 403, 404 y 409» comprueba la
 | Módulo 05 | Capas `presentation`, `business`, `persistence`; `@Valid` en entradas; DTO de salida; `@Transactional` en escrituras. |
 | Módulo 06 | Swagger UI con grupos, descripciones, ejemplos, errores y `Authorize`; `openapi.json` exportado. |
 | Módulo 07 | Excepciones propias, `@RestControllerAdvice` y cuerpo único; las reglas de negocio no responden `500`. |
-| Módulo 08 | Seguridad stateless con JWT, BCrypt, roles/propietario con `@PreAuthorize` y `401`/`403` con cuerpo uniforme. |
+| Módulo 08 | Seguridad stateless con JWT, BCrypt, roles/propietario con `@PreAuthorize` y `401`/`403` con cuerpo uniforme. Basic Auth fue el paso intermedio del módulo; la cadena final solo acepta JWT. |
 
 ---
 
@@ -149,7 +157,7 @@ Los 14 escenarios de la Tabla 16 están cubiertos por JUnit y por la colección 
 | 4 | 45 min o fuera de horario | `409` |
 | 5 | Cancelación con 30 h | `200`, cargo `0` |
 | 6 | Cancelación con 5 h | `200`, cargo 50 % |
-| 7 | Cancelación con 1 h | `409 RN-08` |
+| 7 | Cancelación con 1 h | `409 RN-08`; la colección usa una sede 24 h para que el resultado no dependa de la hora de ejecución |
 | 8 | Confirmar cancelada | `409 RN-09` |
 | 9 | Miembro consulta reserva ajena | `403` |
 | 10 | Sin token o token alterado | `401` |
@@ -158,7 +166,7 @@ Los 14 escenarios de la Tabla 16 están cubiertos por JUnit y por la colección 
 | 13 | Dos solicitudes simultáneas | Una `201` y otra `409` |
 | 14 | Miembros suspendidos | `200` solo suspendidos |
 
-La colección `docs/coworkhub.postman_collection.json` se ejecutó completa con Newman: **26 peticiones, 53 aserciones, 0 fallos**.
+La colección `docs/coworkhub.postman_collection.json` se ejecutó completa con Newman: **28 peticiones, 56 aserciones, 0 fallos**.
 
 ---
 
@@ -166,10 +174,10 @@ La colección `docs/coworkhub.postman_collection.json` se ejecutó completa con 
 
 | Entregable | Estado |
 | :--- | :--- |
-| Repositorio con un commit por fase | Commits `0f41c80` (fase 1), `d0d7611` (fase 2), `83fe1bb` (fase 3), `21bb942` (fase 4), `b5db1c5` (fase 5) y el commit de esta auditoría. |
+| Repositorio con un commit por fase | Commits `0f41c80` (fase 1), `d0d7611` (fase 2), `83fe1bb` (fase 3), `21bb942` (fase 4), `b5db1c5` (fase 5) y `571b3b7` (primera auditoría). La revisión final se consolidó en el commit de cierre de la entrega. |
 | `src/main/resources/import.sql` | Presente y conforme a la Tabla 14. |
 | Colección de Postman/Insomnia con los 14 escenarios | `docs/coworkhub.postman_collection.json`. |
-| `docs/openapi.json` | Exportado desde `/v3/api-docs`, 25 rutas. |
+| `docs/openapi.json` | Exportado desde `/v3/api-docs`, 25 rutas y 44 operaciones. |
 | `README.md` | Nombre, descripción, autor, tecnologías, requisitos, MySQL instalado o Docker, variables de entorno, ejecución, usuarios de prueba, roles y Swagger UI. |
 
 ---
@@ -183,7 +191,7 @@ La colección `docs/coworkhub.postman_collection.json` se ejecutó completa con 
 | Arquitectura y calidad (15 %) | Separación en capas, DTO, interfaces de servicio, inyección por constructor y configuración centralizada. |
 | Excepciones y códigos HTTP (10 %) | Excepciones propias, `@RestControllerAdvice` y cuerpo uniforme. |
 | Seguridad (15 %) | JWT stateless, BCrypt, roles y propietario con `@PreAuthorize`, `401`/`403`. |
-| Swagger, README y pruebas (10 %) | Swagger agrupado, OpenAPI exportado, README completo, 32 pruebas JUnit y colección Newman. |
+| Swagger, README y pruebas (10 %) | Swagger agrupado, OpenAPI exportado, README completo, 40 pruebas JUnit y colección Newman. |
 
 ---
 
@@ -191,9 +199,9 @@ La colección `docs/coworkhub.postman_collection.json` se ejecutó completa con 
 
 | Comprobación | Resultado |
 | :--- | :--- |
-| `./mvnw test` | 32 pruebas, 0 fallos, 0 errores (`CoWorkHubApplicationTests` 1, `AcceptanceScenariosTest` 21, `BookingConcurrencyTest` 1, `LiteralComplianceAuditTest` 9). |
+| `./mvnw test` | 40 pruebas, 0 fallos, 0 errores (`CoWorkHubApplicationTests` 1, `AcceptanceScenariosTest` 21, `BookingConcurrencyTest` 2, `LiteralComplianceAuditTest` 10, `SecurityAuditTest` 6). |
 | `GET /actuator/health` | `{"status":"UP"}` |
-| `GET /v3/api-docs` | `200`, 25 rutas; `docs/openapi.json` regenerado. |
+| `GET /v3/api-docs` | `200`, 25 rutas y 44 operaciones; `docs/openapi.json` regenerado. |
 | `GET /` | `200 text/html` |
 | `GET /css/styles.css` y `/js/app.js` | `200` con el tipo correcto. |
 | `GET /doc/swagger-ui.html` | Redirección a la UI y `200 text/html` final. |
@@ -201,7 +209,7 @@ La colección `docs/coworkhub.postman_collection.json` se ejecutó completa con 
 | Login `recepcion/recepcion123` | `200`, rol `RECEPTIONIST`. |
 | Login `ana/ana123` | `200`, rol `MEMBER`, `miembroId=1`. |
 | Login `carlos/carlos123` | `200`, rol `MEMBER`, `miembroId=2`. |
-| Newman | 26 peticiones, 53 aserciones, 0 fallos. |
+| Newman | 28 peticiones, 56 aserciones, 0 fallos. |
 
 ---
 
@@ -211,3 +219,5 @@ La colección `docs/coworkhub.postman_collection.json` se ejecutó completa con 
 * Los límites de longitud de los DTO coinciden con las columnas de la base de datos y no contradicen el enunciado; protegen el almacenamiento.
 * Las validaciones de capacidad y cantidad mínimas son reglas de dominio coherentes con «asistentes» y «cantidad»; el enunciado no fija un valor explícito para ellas.
 * La colección de Newman modifica la base de desarrollo; reiniciar la aplicación con `ddl-auto=create` restaura `import.sql`.
+* La colección crea datos aislados por corrida (plan, miembro, sede 24 h y sala) para que los 14 escenarios sean repetibles y el escenario 7 no dependa de la hora real.
+* Basic Auth se implementó como paso intermedio del módulo 08; la entrega final mantiene únicamente JWT stateless. RF-12 exige JWT en los endpoints protegidos, por lo que no se habilita el acceso con credenciales básicas.

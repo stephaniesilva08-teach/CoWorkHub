@@ -3,6 +3,8 @@ package com.coworkhub.presentation.controller;
 import com.coworkhub.business.dto.EquipmentRequest;
 import com.coworkhub.business.dto.EquipmentResponse;
 import com.coworkhub.business.service.EquipmentService;
+import com.coworkhub.presentation.docs.ApiCreatedResponse;
+import com.coworkhub.presentation.docs.ApiOkResponse;
 import com.coworkhub.presentation.docs.ApiStandardErrors;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -35,12 +37,14 @@ public class EquipmentController {
     }
 
     @GetMapping
+    @ApiOkResponse
     @Operation(summary = "Listar equipamientos")
     public List<EquipmentResponse> findAll() {
         return equipmentService.findAll();
     }
 
     @GetMapping("/{id}")
+    @ApiOkResponse
     @Operation(summary = "Consultar un equipamiento")
     public EquipmentResponse findById(@PathVariable Long id) {
         return equipmentService.findById(id);
@@ -48,6 +52,7 @@ public class EquipmentController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @ApiCreatedResponse
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Crear equipamiento", description = "Solo ADMIN. El nombre es unico (RN-11)")
     public EquipmentResponse create(@Valid @RequestBody EquipmentRequest request) {
@@ -55,6 +60,7 @@ public class EquipmentController {
     }
 
     @PutMapping("/{id}")
+    @ApiOkResponse
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Actualizar equipamiento", description = "Solo ADMIN")
     public EquipmentResponse update(@PathVariable Long id, @Valid @RequestBody EquipmentRequest request) {
@@ -62,6 +68,7 @@ public class EquipmentController {
     }
 
     @DeleteMapping("/{id}")
+    @ApiOkResponse
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Eliminar equipamiento", description = "Solo ADMIN. Falla con RN-12 si esta asignado a una sala")
     public void delete(@PathVariable Long id) {

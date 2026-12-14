@@ -6,6 +6,8 @@ import com.coworkhub.business.dto.BookingServiceItemRequest;
 import com.coworkhub.business.service.BookingService;
 import com.coworkhub.business.service.impl.AuthorizationServiceImpl;
 import com.coworkhub.persistence.entity.BookingStatus;
+import com.coworkhub.presentation.docs.ApiCreatedResponse;
+import com.coworkhub.presentation.docs.ApiOkResponse;
 import com.coworkhub.presentation.docs.ApiStandardErrors;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -45,6 +47,7 @@ public class BookingController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @ApiCreatedResponse
     @PreAuthorize("hasAnyRole('ADMIN', 'RECEPTIONIST') or @authorizationService.canCreateForMember(authentication, #request.memberId())")
     @Operation(summary = "Crear reserva", description = "ADMIN/RECEPTIONIST reservan para cualquier miembro; MEMBER solo a su nombre. "
             + "Devuelve el costo calculado con las reglas RN-01 a RN-07")
@@ -62,6 +65,7 @@ public class BookingController {
     }
 
     @GetMapping("/{id}")
+    @ApiOkResponse
     @PreAuthorize("hasAnyRole('ADMIN', 'RECEPTIONIST') or @authorizationService.isOwnBooking(authentication, #id)")
     @Operation(summary = "Consultar una reserva", description = "Un MEMBER solo puede ver sus propias reservas")
     public BookingResponse findById(@PathVariable Long id) {
@@ -69,6 +73,7 @@ public class BookingController {
     }
 
     @GetMapping
+    @ApiOkResponse
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Listar reservas", description = "Filtre por miembroId, salaId+fecha o estado. "
             + "Un MEMBER siempre queda restringido a su propio miembroId")
@@ -86,6 +91,7 @@ public class BookingController {
     }
 
     @PostMapping("/{id}/servicios")
+    @ApiOkResponse
     @PreAuthorize("hasAnyRole('ADMIN', 'RECEPTIONIST') or @authorizationService.isOwnBooking(authentication, #id)")
     @Operation(summary = "Agregar servicio a una reserva", description = "Solo si la reserva esta PENDING (RN-10) y recalcula costos (RF-06)")
     public BookingResponse addService(
@@ -96,6 +102,7 @@ public class BookingController {
     }
 
     @DeleteMapping("/{id}/servicios/{servicioId}")
+    @ApiOkResponse
     @PreAuthorize("hasAnyRole('ADMIN', 'RECEPTIONIST') or @authorizationService.isOwnBooking(authentication, #id)")
     @Operation(summary = "Quitar servicio de una reserva", description = "Solo si la reserva esta PENDING (RN-10) y recalcula costos (RF-06)")
     public void removeService(@PathVariable Long id, @PathVariable Long servicioId) {
@@ -103,6 +110,7 @@ public class BookingController {
     }
 
     @PostMapping("/{id}/confirmar")
+    @ApiOkResponse
     @PreAuthorize("hasAnyRole('ADMIN', 'RECEPTIONIST')")
     @Operation(summary = "Confirmar reserva", description = "Transicion PENDING -> CONFIRMED (RN-09)")
     public BookingResponse confirm(@PathVariable Long id) {
@@ -110,6 +118,7 @@ public class BookingController {
     }
 
     @PostMapping("/{id}/cancelar")
+    @ApiOkResponse
     @PreAuthorize("hasAnyRole('ADMIN', 'RECEPTIONIST') or @authorizationService.isOwnBooking(authentication, #id)")
     @Operation(summary = "Cancelar reserva", description = "Aplica RN-08 y devuelve el cancellationFee")
     public BookingResponse cancel(@PathVariable Long id) {
@@ -117,6 +126,7 @@ public class BookingController {
     }
 
     @PostMapping("/{id}/completar")
+    @ApiOkResponse
     @PreAuthorize("hasAnyRole('ADMIN', 'RECEPTIONIST')")
     @Operation(summary = "Completar reserva", description = "Transicion CONFIRMED -> COMPLETED (RN-09)")
     public BookingResponse complete(@PathVariable Long id) {

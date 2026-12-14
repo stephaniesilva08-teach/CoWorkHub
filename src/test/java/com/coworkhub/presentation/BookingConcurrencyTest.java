@@ -61,6 +61,43 @@ class BookingConcurrencyTest extends AcceptanceTestSupport {
         }
     }
 
+    @Test
+    @DisplayName("RN-06: dos reservas simultaneas del mismo miembro no superan maxActiveBookings")
+    void simultaneousBookingsForSameMemberRespectPlanLimit() throws Exception {
+        plan.setMaxActiveBookings(1);
+        membershipPlanRepository.saveAndFlush(plan);
+
+        LocalDateTime startA = tomorrow().atTime(10, 0);
+        BookingCreateRequest roomARequest = new BookingCreateRequest(
+                roomA.getId(), ana.getId(), startA, startA.plusHours(1), 2, List.of()
+        );
+        LocalDateTime startB = tomorrow().atTime(12, 0);
+        BookingCreateRequest roomBRequest = new BookingCreateRequest(
+                roomB.getId(), ana.getId(), startB, startB.plusHours(1), 2, List.of()
+        );
+
+        CyclicBarrier barrier = new CyclicBarrier(2);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        try {
+            Future<String> first = executor.submit(() -> attempt(barrier, roomARequest));
+            Future<String> second = executor.submit(() -> attempt(barrier, roomBRequest));
+
+            List<String> results = List.of(
+                    first.get(20, TimeUnit.SECONDS),
+                    second.get(20, TimeUnit.SECONDS)
+            );
+
+            assertThat(results).containsExactlyInAnyOrder("OK", "RN-06");
+            assertThat(bookingRepository.countByMemberIdAndStatusInAndEndTimeAfter(
+                    ana.getId(),
+                    List.of(BookingStatus.PENDING, BookingStatus.CONFIRMED),
+                    LocalDateTime.now()
+            )).isEqualTo(1);
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
     private String attempt(CyclicBarrier barrier, BookingCreateRequest request) {
         try {
             barrier.await(10, TimeUnit.SECONDS);

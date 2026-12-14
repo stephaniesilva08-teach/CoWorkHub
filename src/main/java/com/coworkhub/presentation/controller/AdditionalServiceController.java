@@ -3,6 +3,8 @@ package com.coworkhub.presentation.controller;
 import com.coworkhub.business.dto.AdditionalServiceRequest;
 import com.coworkhub.business.dto.AdditionalServiceResponse;
 import com.coworkhub.business.service.AdditionalServiceCatalogService;
+import com.coworkhub.presentation.docs.ApiCreatedResponse;
+import com.coworkhub.presentation.docs.ApiOkResponse;
 import com.coworkhub.presentation.docs.ApiStandardErrors;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -35,12 +37,14 @@ public class AdditionalServiceController {
     }
 
     @GetMapping
+    @ApiOkResponse
     @Operation(summary = "Listar servicios adicionales")
     public List<AdditionalServiceResponse> findAll() {
         return additionalServiceCatalogService.findAll();
     }
 
     @GetMapping("/{id}")
+    @ApiOkResponse
     @Operation(summary = "Consultar un servicio adicional")
     public AdditionalServiceResponse findById(@PathVariable Long id) {
         return additionalServiceCatalogService.findById(id);
@@ -48,6 +52,7 @@ public class AdditionalServiceController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @ApiCreatedResponse
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Crear servicio adicional", description = "Solo ADMIN. El nombre es unico (RN-11)")
     public AdditionalServiceResponse create(@Valid @RequestBody AdditionalServiceRequest request) {
@@ -55,6 +60,7 @@ public class AdditionalServiceController {
     }
 
     @PutMapping("/{id}")
+    @ApiOkResponse
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Actualizar servicio adicional", description = "Solo ADMIN")
     public AdditionalServiceResponse update(@PathVariable Long id, @Valid @RequestBody AdditionalServiceRequest request) {
@@ -62,6 +68,7 @@ public class AdditionalServiceController {
     }
 
     @DeleteMapping("/{id}")
+    @ApiOkResponse
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Eliminar servicio adicional", description = "Solo ADMIN. Falla con RN-12 si esta en uso")
     public void delete(@PathVariable Long id) {

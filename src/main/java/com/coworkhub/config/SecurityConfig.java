@@ -18,7 +18,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 /**
- * Seguridad stateless basada en JWT. Basic Auth quedo como paso intermedio de la fase 1.
+ * Seguridad stateless basada en JWT. Basic Auth quedo como paso intermedio del modulo 08.
  */
 @Configuration
 @EnableMethodSecurity

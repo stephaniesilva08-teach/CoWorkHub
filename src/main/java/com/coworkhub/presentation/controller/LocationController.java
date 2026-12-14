@@ -3,6 +3,8 @@ package com.coworkhub.presentation.controller;
 import com.coworkhub.business.dto.LocationRequest;
 import com.coworkhub.business.dto.LocationResponse;
 import com.coworkhub.business.service.LocationService;
+import com.coworkhub.presentation.docs.ApiCreatedResponse;
+import com.coworkhub.presentation.docs.ApiOkResponse;
 import com.coworkhub.presentation.docs.ApiStandardErrors;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -35,12 +37,14 @@ public class LocationController {
     }
 
     @GetMapping
+    @ApiOkResponse
     @Operation(summary = "Listar sedes")
     public List<LocationResponse> findAll() {
         return locationService.findAll();
     }
 
     @GetMapping("/{id}")
+    @ApiOkResponse
     @Operation(summary = "Consultar una sede")
     public LocationResponse findById(@PathVariable Long id) {
         return locationService.findById(id);
@@ -48,6 +52,7 @@ public class LocationController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @ApiCreatedResponse
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Crear sede", description = "Solo ADMIN. La hora de cierre debe ser posterior a la de apertura")
     public LocationResponse create(@Valid @RequestBody LocationRequest request) {
@@ -55,6 +60,7 @@ public class LocationController {
     }
 
     @PutMapping("/{id}")
+    @ApiOkResponse
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Actualizar sede", description = "Solo ADMIN")
     public LocationResponse update(@PathVariable Long id, @Valid @RequestBody LocationRequest request) {
@@ -62,6 +68,7 @@ public class LocationController {
     }
 
     @DeleteMapping("/{id}")
+    @ApiOkResponse
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Eliminar sede", description = "Solo ADMIN. Falla con RN-12 si tiene salas")
     public void delete(@PathVariable Long id) {

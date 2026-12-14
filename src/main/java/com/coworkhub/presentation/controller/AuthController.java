@@ -4,6 +4,7 @@ import com.coworkhub.business.dto.LoginRequest;
 import com.coworkhub.business.dto.LoginResponse;
 import com.coworkhub.business.dto.UserProfileResponse;
 import com.coworkhub.business.service.AuthService;
+import com.coworkhub.presentation.docs.ApiOkResponse;
 import com.coworkhub.presentation.docs.ApiStandardErrors;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -30,12 +31,14 @@ public class AuthController {
     }
 
     @PostMapping("/login")
+    @ApiOkResponse
     @Operation(summary = "Iniciar sesion", description = "Valida las credenciales y devuelve un JWT que vence en 60 minutos")
     public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok(authService.login(request));
     }
 
     @GetMapping("/perfil")
+    @ApiOkResponse
     @Operation(summary = "Consultar perfil", description = "Devuelve usuario, rol y miembroId del token actual")
     @SecurityRequirement(name = "bearerAuth")
     public ResponseEntity<UserProfileResponse> profile(Authentication authentication) {

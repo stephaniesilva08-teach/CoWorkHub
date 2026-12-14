@@ -34,6 +34,7 @@ import java.util.Map;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -81,7 +82,7 @@ public class BookingServiceImpl implements BookingService {
     }
 
     @Override
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public BookingResponse create(BookingCreateRequest request) {
         if (request.memberId() == null) {
             throw new BadRequestException("El miembro es obligatorio para crear la reserva");
@@ -96,7 +97,7 @@ public class BookingServiceImpl implements BookingService {
         validateLocationSchedule(room.getLocation(), request.startTime(), request.endTime());
         validateRoomAndCapacity(room, request.attendees());
 
-        Member member = memberRepository.findByIdWithDetails(request.memberId())
+        Member member = memberRepository.findByIdForUpdate(request.memberId())
                 .orElseThrow(() -> new ResourceNotFoundException("Miembro no encontrado con id: " + request.memberId()));
         validateMemberEligibility(member, now);
 

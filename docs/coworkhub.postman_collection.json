@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "CoWorkHub - 14 escenarios de aceptacion",
-    "description": "Coleccion Postman para la Tabla 16 del proyecto CoWorkHub. Ejecute la coleccion completa en orden; la carpeta 00 crea tokens y datos aislados.",
+    "description": "Coleccion Postman para la Tabla 16 del proyecto CoWorkHub. Ejecute la coleccion completa en orden; la carpeta 00 crea tokens, un plan, un miembro y una sede/sala 24 h aislados para que la corrida sea repetible.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -62,23 +62,6 @@
           "    pm.collectionVariables.set('booking6Start', isoDateTime(start6));",
           "    pm.collectionVariables.set('booking6End', isoDateTime(end6));",
           "",
-          "    // Reserva a ~1.5 horas: sirve para el escenario 7 (menos de 2 horas al cancelar).",
-          "    let start7 = roundUp30(new Date(Date.now() + 90 * 60 * 1000));",
-          "    let available7 = true;",
-          "    if (start7.getHours() < 7 || start7.getHours() > 20",
-          "            || (start7.getHours() === 20 && start7.getMinutes() > 0)) {",
-          "        available7 = false;",
-          "        start7 = addDays(1);",
-          "        start7.setHours(10, 0, 0, 0);",
-          "    }",
-          "    const end7 = new Date(start7.getTime() + 60 * 60 * 1000);",
-          "    pm.collectionVariables.set('scenario7Available', String(available7));",
-          "    pm.collectionVariables.set('booking7Start', isoDateTime(start7));",
-          "    pm.collectionVariables.set('booking7End', isoDateTime(end7));",
-          "",
-          "    if (!available7) {",
-          "        console.warn('Escenario 7: la hora local no permite una reserva a menos de 2 horas dentro del horario de la sede. Se usara la siguiente manana; se espera cargo del 50% en lugar de 409.');",
-          "    }",
           "}"
         ]
       }
@@ -191,8 +174,13 @@
       "type": "string"
     },
     {
-      "key": "scenario7Available",
-      "value": "true",
+      "key": "location24hId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "room24hId",
+      "value": "",
       "type": "string"
     }
   ],
@@ -462,6 +450,100 @@
               "query": []
             },
             "description": "Miembro aislado con el plan de 0 horas, usado solo por esta corrida de la coleccion."
+          }
+        },
+        {
+          "name": "Crear sede 24 h de pruebas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Sede 24 h de pruebas creada', function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('location24hId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sede 24 h {{runId}}\",\n  \"city\": \"Bogota\",\n  \"address\": \"Calle 24 # 0-00\",\n  \"openingTime\": \"00:00:00\",\n  \"closingTime\": \"23:59:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sedes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sedes"
+              ],
+              "query": []
+            },
+            "description": "Sede abierta todo el dia para que el escenario 7 pueda crear una reserva a menos de 2 horas a cualquier hora real de ejecucion."
+          }
+        },
+        {
+          "name": "Crear sala 24 h de pruebas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Sala 24 h de pruebas creada', function () { pm.response.to.have.status(201); });",
+                  "const created = pm.response.json();",
+                  "pm.collectionVariables.set('room24hId', created.id);",
+                  "pm.test('La sala pertenece a la sede 24 h', function () { pm.expect(created.locationId).to.eql(Number(pm.collectionVariables.get('location24hId'))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sala 24 h {{runId}}\",\n  \"type\": \"MEETING_ROOM\",\n  \"capacity\": 4,\n  \"hourlyRate\": 10.00,\n  \"active\": true,\n  \"locationId\": \"{{location24hId}}\",\n  \"equipmentIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/salas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "salas"
+              ],
+              "query": []
+            },
+            "description": "Sala de la sede 24 h usada solo por el escenario 7."
           }
         }
       ]
@@ -953,8 +1035,30 @@
       "description": "Con menos de 2 horas de anticipacion la cancelacion devuelve 409 RN-08.",
       "item": [
         {
-          "name": "Crear reserva a ~1.5 horas",
+          "name": "Crear reserva dentro de la ventana de 2 horas",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const pad = n => String(n).padStart(2, '0');",
+                  "const isoDate = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());",
+                  "const isoDateTime = d => isoDate(d) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':00';",
+                  "// 75 minutos de anticipacion: siempre dentro de la ventana de 2 horas de RN-08.",
+                  "let start = new Date(Date.now() + 75 * 60 * 1000);",
+                  "start.setSeconds(0, 0);",
+                  "let end = new Date(start.getTime() + 30 * 60 * 1000);",
+                  "if (isoDate(start) !== isoDate(end)) {",
+                  "    // Si el fin cruza la medianoche, se corre la reserva al dia siguiente.",
+                  "    start = new Date(start.getTime() + 30 * 60 * 1000);",
+                  "    end = new Date(start.getTime() + 30 * 60 * 1000);",
+                  "}",
+                  "pm.collectionVariables.set('booking7Start', isoDateTime(start));",
+                  "pm.collectionVariables.set('booking7End', isoDateTime(end));"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -977,7 +1081,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"roomId\": 3,\n  \"memberId\": \"{{scenarioMemberId}}\",\n  \"startTime\": \"{{booking7Start}}\",\n  \"endTime\": \"{{booking7End}}\",\n  \"attendees\": 1,\n  \"services\": []\n}",
+              "raw": "{\n  \"roomId\": \"{{room24hId}}\",\n  \"memberId\": \"{{scenarioMemberId}}\",\n  \"startTime\": \"{{booking7Start}}\",\n  \"endTime\": \"{{booking7End}}\",\n  \"attendees\": 1,\n  \"services\": []\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -995,7 +1099,7 @@
               ],
               "query": []
             },
-            "description": ""
+            "description": "La sede 24 h de pruebas permite crear la reserva con 75 minutos de anticipacion a cualquier hora real. La cancelacion inmediata siempre cae en el limite de RN-08."
           }
         },
         {
@@ -1006,18 +1110,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const available = pm.collectionVariables.get('scenario7Available') === 'true';",
-                  "if (available) {",
-                  "  pm.test('Responde 409 RN-08', function () {",
-                  "    pm.response.to.have.status(409);",
-                  "    pm.expect(pm.response.json().codigo).to.eql('RN-08');",
-                  "  });",
-                  "} else {",
-                  "  pm.test('Fuera de ventana: se aplica cargo del 50%', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "    pm.expect(Number(pm.response.json().cancellationFee)).to.be.above(0);",
-                  "  });",
-                  "}"
+                  "pm.test('Responde 409 RN-08', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "  pm.expect(pm.response.json().codigo).to.eql('RN-08');",
+                  "});"
                 ]
               }
             }
@@ -1038,7 +1134,7 @@
               ],
               "query": []
             },
-            "description": "Si la coleccion se ejecuta fuera de la ventana horaria, el pre-request usa la manana siguiente; en ese caso se acepta 200 con el 50% en lugar de 409."
+            "description": "La reserva se creo con 75 minutos de anticipacion, por lo que la cancelacion siempre responde 409 RN-08."
           }
         }
       ]
