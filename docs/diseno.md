@@ -2,7 +2,7 @@
 
 **Proyecto:** aplicación web de gestión de una red de coworking.
 **Fuente funcional:** enunciado del proyecto (`proyecto_final_spring_boot_r2_coworkhub.md`, no incluido en el repositorio).
-**Documentos relacionados:** [`README.md`](../README.md), [`auditoria-cumplimiento.md`](auditoria-cumplimiento.md), [`openapi.json`](openapi.json) y [`coworkhub.postman_collection.json`](coworkhub.postman_collection.json).
+**Documentos relacionados:** [`README.md`](../README.md), [`openapi.json`](openapi.json) y [`coworkhub.postman_collection.json`](coworkhub.postman_collection.json).
 
 Este documento reúne el análisis y el diseño del sistema: alcance, actores, casos de uso, glosario, modelo entidad-relación, máquina de estados, reglas de negocio, trazabilidad y decisiones de diseño. Su objetivo es que cada requisito del enunciado pueda rastrearse hasta un endpoint, una clase y una prueba.
 
@@ -513,7 +513,6 @@ El cuerpo es siempre `{"error", "codigo", "timestamp"}`, con `timestamp` en UTC 
 
 - Enunciado: `proyecto_final_spring_boot_r2_coworkhub.md` (no incluido en el repositorio).
 - README: [`README.md`](../README.md).
-- Auditoría de cumplimiento: [`auditoria-cumplimiento.md`](auditoria-cumplimiento.md).
 - OpenAPI exportado: [`openapi.json`](openapi.json).
 - Colección Postman/Newman: [`coworkhub.postman_collection.json`](coworkhub.postman_collection.json).
 - Entidades: `src/main/java/com/coworkhub/persistence/entity`.
